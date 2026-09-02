@@ -286,7 +286,9 @@ uint8_t bsp_pwc_stop_rum(void)
  
         if((pwc_vccvs > 9.0f) ||
            ((sleep_low_b_uvp_active == 1U) && (pwc_rvs12 > rvs12_recover)) ||
-           ((sleep_low_b_uvp_active == 0U) && (pwc_fvs48 < (fvs48+0.5f))))
+           ((sleep_low_b_uvp_active == 0U) &&
+            (pwc_fvs48 > 8.0f) &&
+            (pwc_fvs48 < (fvs48+0.5f))))
         { 
             sleep_low_b_uvp_active = 0U;
             NVIC_SystemReset();

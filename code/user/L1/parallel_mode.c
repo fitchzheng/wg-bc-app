@@ -2736,7 +2736,9 @@ uint8_t parallel_mode_get_rs485_runtime_addr(void)
 {
     parallel_init_state_if_needed();
 
-    if (parallel_is_requested() == 0U)
+    if ((parallel_is_requested() == 0U) ||
+        ((parallel_get_state() != PARALLEL_STATE_PREPARE) &&
+         (parallel_get_state() != PARALLEL_STATE_RUN_ALLOWED)))
     {
         return 0U;
     }

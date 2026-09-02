@@ -990,11 +990,25 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
                                 ((addr + count) > (WG_COM_V2_CTRL_ADDR + 0x05));
     uint8_t writes_bat_type = (writes_bat_type_a != 0U) || (writes_bat_type_b != 0U);
     uint8_t writes_mppt_profile_select = 0;
-    uint8_t writes_mppt_timing = (addr <= (WG_COM_V2_CTRL_ADDR + 0x09)) &&
+    uint8_t writes_boot_time_a = (addr <= (WG_COM_V2_CTRL_ADDR + 0x06)) &&
                                  ((addr + count) > (WG_COM_V2_CTRL_ADDR + 0x06));
+    uint8_t writes_boot_time_b = (addr <= (WG_COM_V2_CTRL_ADDR + 0x07)) &&
+                                 ((addr + count) > (WG_COM_V2_CTRL_ADDR + 0x07));
+    uint8_t writes_soft_start_a = (addr <= (WG_COM_V2_CTRL_ADDR + 0x08)) &&
+                                  ((addr + count) > (WG_COM_V2_CTRL_ADDR + 0x08));
+    uint8_t writes_soft_start_b = (addr <= (WG_COM_V2_CTRL_ADDR + 0x09)) &&
+                                  ((addr + count) > (WG_COM_V2_CTRL_ADDR + 0x09));
+    uint8_t writes_mppt_timing = (writes_boot_time_a != 0U) ||
+                                 (writes_boot_time_b != 0U) ||
+                                 (writes_soft_start_a != 0U) ||
+                                 (writes_soft_start_b != 0U);
     uint8_t power_mode_changed = 0;
     uint8_t mppt_switch_changed = 0;
     uint8_t bat_type_changed = 0;
+    uint8_t boot_time_a_changed = 0;
+    uint8_t boot_time_b_changed = 0;
+    uint8_t soft_start_a_changed = 0;
+    uint8_t soft_start_b_changed = 0;
     uint16_t offset = addr - region->start_addr;
 
     WG_COM_V2_GET_DATA_UINT(old_power_mode, wg_com_v2_ctrl.SetPowerMode);
@@ -1046,6 +1060,14 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
         WG_COM_V2_GET_DATA_UINT(written_boot_time_b, wg_com_v2_ctrl.SetBootTimeB);
         WG_COM_V2_GET_DATA_UINT(written_soft_start_a, wg_com_v2_ctrl.SetOnCurrStartTimeA);
         WG_COM_V2_GET_DATA_UINT(written_soft_start_b, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+        boot_time_a_changed = ((writes_boot_time_a != 0U) &&
+                               (old_boot_time_a != written_boot_time_a)) ? 1U : 0U;
+        boot_time_b_changed = ((writes_boot_time_b != 0U) &&
+                               (old_boot_time_b != written_boot_time_b)) ? 1U : 0U;
+        soft_start_a_changed = ((writes_soft_start_a != 0U) &&
+                                (old_soft_start_a != written_soft_start_a)) ? 1U : 0U;
+        soft_start_b_changed = ((writes_soft_start_b != 0U) &&
+                                (old_soft_start_b != written_soft_start_b)) ? 1U : 0U;
     }
     WG_COM_V2_GET_DATA_UINT(new_power_mode, wg_com_v2_ctrl.SetPowerMode);
     WG_COM_V2_GET_DATA_UINT(new_mppt_switch, wg_com_v2_ctrl.MpptSwitch);
@@ -1174,10 +1196,6 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
     {
         uint16_t mppt_bat_type_a = 0;
         uint16_t mppt_bat_type_b = 0;
-        uint16_t mppt_written_boot_time_a = written_boot_time_a;
-        uint16_t mppt_written_boot_time_b = written_boot_time_b;
-        uint16_t mppt_written_soft_start_a = written_soft_start_a;
-        uint16_t mppt_written_soft_start_b = written_soft_start_b;
 
         WG_COM_V2_GET_DATA_UINT(mppt_bat_type_a, wg_com_v2_ctrl.InpBatyType);
         WG_COM_V2_GET_DATA_UINT(mppt_bat_type_b, wg_com_v2_ctrl.OutBatyType);
@@ -1197,12 +1215,27 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
                 return 0;
             }
         }
-        if(writes_mppt_timing != 0U)
+        if((boot_time_a_changed != 0U) ||
+           (boot_time_b_changed != 0U) ||
+           (soft_start_a_changed != 0U) ||
+           (soft_start_b_changed != 0U))
         {
-            WG_COM_V2_SET_DATA_UINT(mppt_written_boot_time_a, wg_com_v2_ctrl.SetBootTimeA);
-            WG_COM_V2_SET_DATA_UINT(mppt_written_boot_time_b, wg_com_v2_ctrl.SetBootTimeB);
-            WG_COM_V2_SET_DATA_UINT(mppt_written_soft_start_a, wg_com_v2_ctrl.SetOnCurrStartTimeA);
-            WG_COM_V2_SET_DATA_UINT(mppt_written_soft_start_b, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+            if(boot_time_a_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_boot_time_a, wg_com_v2_ctrl.SetBootTimeA);
+            }
+            if(boot_time_b_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_boot_time_b, wg_com_v2_ctrl.SetBootTimeB);
+            }
+            if(soft_start_a_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_soft_start_a, wg_com_v2_ctrl.SetOnCurrStartTimeA);
+            }
+            if(soft_start_b_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_soft_start_b, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+            }
             if(!eeprom_save_current_timing_profile())
             {
                 return 0;
@@ -1219,10 +1252,6 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
     if((new_power_mode == eSET_BAT_MODE) &&
        ((power_mode_changed != 0) || (mppt_switch_changed != 0) || (bat_type_changed != 0)))
     {
-        uint16_t bat_written_boot_time_a = written_boot_time_a;
-        uint16_t bat_written_boot_time_b = written_boot_time_b;
-        uint16_t bat_written_soft_start_a = written_soft_start_a;
-        uint16_t bat_written_soft_start_b = written_soft_start_b;
         eeprom_note_battery_profile_reload_pending();
         if((bat_return_type_valid != 0U) &&
            ((writes_power_mode != 0) || (writes_mppt_switch != 0)) &&
@@ -1232,12 +1261,27 @@ static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
             WG_COM_V2_SET_DATA_UINT(bat_return_type_b, wg_com_v2_ctrl.OutBatyType);
         }
         (void)eeprom_apply_battery_mode_profiles();
-        if(writes_mppt_timing != 0U)
+        if((boot_time_a_changed != 0U) ||
+           (boot_time_b_changed != 0U) ||
+           (soft_start_a_changed != 0U) ||
+           (soft_start_b_changed != 0U))
         {
-            WG_COM_V2_SET_DATA_UINT(bat_written_boot_time_a, wg_com_v2_ctrl.SetBootTimeA);
-            WG_COM_V2_SET_DATA_UINT(bat_written_boot_time_b, wg_com_v2_ctrl.SetBootTimeB);
-            WG_COM_V2_SET_DATA_UINT(bat_written_soft_start_a, wg_com_v2_ctrl.SetOnCurrStartTimeA);
-            WG_COM_V2_SET_DATA_UINT(bat_written_soft_start_b, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+            if(boot_time_a_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_boot_time_a, wg_com_v2_ctrl.SetBootTimeA);
+            }
+            if(boot_time_b_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_boot_time_b, wg_com_v2_ctrl.SetBootTimeB);
+            }
+            if(soft_start_a_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_soft_start_a, wg_com_v2_ctrl.SetOnCurrStartTimeA);
+            }
+            if(soft_start_b_changed != 0U)
+            {
+                WG_COM_V2_SET_DATA_UINT(written_soft_start_b, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+            }
             if(!eeprom_save_current_timing_profile())
             {
                 return 0;

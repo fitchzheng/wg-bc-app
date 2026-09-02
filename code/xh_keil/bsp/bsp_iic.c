@@ -6,8 +6,12 @@
 static uint32_t u32PageSize;
 static uint32_t u32Capacity;
 
+#define BSP_24CXX_I2C_RECOVERY_CLOCKS  (9U)
+#define BSP_24CXX_I2C_RECOVERY_DELAY_US (5UL)
+
 static int32_t BSP_24CXX_I2C_Init(void);
 static void BSP_24CXX_I2C_DeInit(void);
+static void BSP_24CXX_I2C_BusRecover(void);
 static int32_t BSP_24CXX_I2C_WritePage(uint16_t u16Addr, const uint8_t *pu8Buf, uint32_t u32Len);
 static int32_t BSP_24CXX_I2C_Read(uint16_t u16Addr, uint8_t *pu8Buf, uint32_t u32Len);
 static int32_t BSP_24CXX_I2C_GetStatus(void);
@@ -26,21 +30,60 @@ static stc_24cxx_ll_t m_stc24cxxLL = {
 
 int32_t EE_24CXX_Init(const stc_24cxx_ll_t *pstc24cxxLL)
 {
-    int32_t i32Ret;
-		pstc24cxxLL->DeInit();
-		GPIO_ResetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
-		GPIO_ResetPins(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN);
-		pstc24cxxLL->Delay(50000UL);
-        pstc24cxxLL->Delay(50000UL);
-    if ((pstc24cxxLL == NULL) || (pstc24cxxLL->u32PageSize == 0U) || (pstc24cxxLL->u32Capacity == 0U) ||
-        (pstc24cxxLL->Init == NULL)) {
-        i32Ret = LL_ERR_INVD_PARAM;
-    } else {
-        u32PageSize = pstc24cxxLL->u32PageSize;
-        u32Capacity = pstc24cxxLL->u32Capacity;
-        i32Ret = pstc24cxxLL->Init();
+    int32_t i32Ret = LL_ERR_INVD_PARAM;
+
+    if ((pstc24cxxLL == NULL) ||
+        (pstc24cxxLL->u32PageSize == 0U) ||
+        (pstc24cxxLL->u32Capacity == 0U) ||
+        (pstc24cxxLL->Delay == NULL) ||
+        (pstc24cxxLL->Init == NULL) ||
+        (pstc24cxxLL->DeInit == NULL))
+    {
+        return i32Ret;
     }
+
+    u32PageSize = pstc24cxxLL->u32PageSize;
+    u32Capacity = pstc24cxxLL->u32Capacity;
+    pstc24cxxLL->DeInit();
+    BSP_24CXX_I2C_BusRecover();
+    pstc24cxxLL->Delay(100000UL);
+    i32Ret = pstc24cxxLL->Init();
     return i32Ret;
+}
+
+static void BSP_24CXX_I2C_BusRecover(void)
+{
+    stc_gpio_init_t stcGpioInit = {0};
+    uint8_t u8Clock = 0U;
+
+    (void)GPIO_StructInit(&stcGpioInit);
+    stcGpioInit.u16PinState = PIN_STAT_SET;
+    stcGpioInit.u16PinDir = PIN_DIR_OUT;
+    stcGpioInit.u16PinOutputType = PIN_OUT_TYPE_NMOS;
+    (void)GPIO_Init(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN, &stcGpioInit);
+    (void)GPIO_Init(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN, &stcGpioInit);
+
+    GPIO_SetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
+    GPIO_SetPins(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN);
+    DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
+
+    while ((GPIO_ReadInputPins(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN) == PIN_RESET) &&
+           (u8Clock < BSP_24CXX_I2C_RECOVERY_CLOCKS))
+    {
+        GPIO_ResetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
+        DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
+        GPIO_SetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
+        DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
+        u8Clock++;
+    }
+
+    GPIO_ResetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
+    GPIO_ResetPins(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN);
+    DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
+    GPIO_SetPins(BSP_24CXX_I2C_SCL_PORT, BSP_24CXX_I2C_SCL_PIN);
+    DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
+    GPIO_SetPins(BSP_24CXX_I2C_SDA_PORT, BSP_24CXX_I2C_SDA_PIN);
+    DDL_DelayUS(BSP_24CXX_I2C_RECOVERY_DELAY_US);
 }
 
 static void BSP_24CXX_I2C_DeInit(void)
@@ -218,9 +261,9 @@ void IICx_Write_Byte(uint32_t Address,uint8_t* ndata,uint32_t size)
     EE_24CXX_Write(&m_stc24cxxLL,Address,ndata,size);
 }
 
-void IICx_Read_Byte(uint32_t Address,uint8_t* ndata,uint32_t size)
+int32_t IICx_Read_Byte(uint32_t Address,uint8_t* ndata,uint32_t size)
 {
-    EE_24CXX_Read(&m_stc24cxxLL,Address,ndata,size);
+    return EE_24CXX_Read(&m_stc24cxxLL,Address,ndata,size);
 }
 
 void bsp_iic_deinit(void)

@@ -14,7 +14,7 @@
 #define TMR0_CH_FLAG                    (TMR0_FLAG_CMP_A)
 #define TMR0_INT_SRC                    (INT_SRC_TMR0_1_CMP_A)
 #define TMR0_IRQn                       (INT015_IRQn)
-#define TMR0_CMP_VALUE                  640//320//(32000 / 4U / 2U - 1U)
+#define TMR0_CMP_VALUE                  1920
 
 int32_t STOP_IsReady(void);
 void TMR0_Config(void);
