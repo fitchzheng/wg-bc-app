@@ -522,6 +522,81 @@ static uint8_t eeprom_param_user_is_valid(const wg_com_v2_param_t *param)
     return 1;
 }
 
+static uint8_t eeprom_param_fix_extended_settings(wg_com_v2_param_t *param)
+{
+    uint8_t fixed = 0U;
+    uint16_t inp_uvlo = 0U;
+    uint16_t low = 0U;
+    uint16_t high = 0U;
+    uint16_t low_max = 0U;
+    uint16_t high_min = 0U;
+    uint16_t high_max = 0U;
+    uint16_t agm_ramp_minutes = 0U;
+    uint16_t fast_charge_48v_enable = 0U;
+
+    if(param == NULL)
+    {
+        return 0U;
+    }
+
+    inp_uvlo = get_uint16((uint8_t *)&param->SetInpUvlo);
+    low = get_uint16((uint8_t *)&param->SleepExitVoltage);
+    high = get_uint16((uint8_t *)&param->SleepExitVoltageHigh);
+    low_max = (inp_uvlo > 100U) ? (uint16_t)(inp_uvlo - 100U) : 0U;
+    high_min = (inp_uvlo > 300U) ? (uint16_t)(inp_uvlo - 300U) : 0U;
+    high_max = (uint16_t)(inp_uvlo + 300U);
+    agm_ramp_minutes = get_uint16((uint8_t *)&param->AgmReverseCcRampMinutes);
+    fast_charge_48v_enable = get_uint16((uint8_t *)&param->FastCharge48VEnable);
+
+    if((high <= 300U) && (agm_ramp_minutes > 300U))
+    {
+        uint16_t old_agm_ramp_minutes = high;
+
+        high = agm_ramp_minutes;
+        agm_ramp_minutes = old_agm_ramp_minutes;
+        set_uint16((uint8_t *)&param->SleepExitVoltageHigh, high);
+        set_uint16((uint8_t *)&param->AgmReverseCcRampMinutes, agm_ramp_minutes);
+        fixed = 1U;
+    }
+
+    if(low > low_max)
+    {
+        low = (800U <= low_max) ? 800U : low_max;
+        set_uint16((uint8_t *)&param->SleepExitVoltage, low);
+        fixed = 1U;
+    }
+    if((high < high_min) || (high > high_max) || (high <= low))
+    {
+        high = (uint16_t)(inp_uvlo + 50U);
+        if(high < high_min)
+        {
+            high = high_min;
+        }
+        else if(high > high_max)
+        {
+            high = high_max;
+        }
+        if(high <= low)
+        {
+            high = (uint16_t)(low + 1U);
+        }
+        set_uint16((uint8_t *)&param->SleepExitVoltageHigh, high);
+        fixed = 1U;
+    }
+    if((agm_ramp_minutes < 1U) || (agm_ramp_minutes > 300U))
+    {
+        set_uint16((uint8_t *)&param->AgmReverseCcRampMinutes, 60U);
+        fixed = 1U;
+    }
+    if(fast_charge_48v_enable > 1U)
+    {
+        set_uint16((uint8_t *)&param->FastCharge48VEnable, 0U);
+        fixed = 1U;
+    }
+
+    return fixed;
+}
+
 static uint8_t eeprom_param_fix_safe_temperatures(wg_com_v2_param_t *param)
 {
     uint8_t fixed = 0;
@@ -1428,6 +1503,7 @@ static uint8_t eeprom_factory_restore_external_to_runtime(void)
         return 0;
     }
     eeprom_param_copy_user_from_page(&wg_com_v2_param);
+    (void)eeprom_param_fix_extended_settings(&wg_com_v2_param);
     if(!eeprom_param_user_is_valid(&wg_com_v2_param))
     {
         return 0;
@@ -1484,6 +1560,7 @@ static uint8_t eeprom_factory_restore_internal_to_runtime(void)
         return 0;
     }
     eeprom_param_copy_user_from_page(&wg_com_v2_param);
+    (void)eeprom_param_fix_extended_settings(&wg_com_v2_param);
     if(!eeprom_param_user_is_valid(&wg_com_v2_param))
     {
         return 0;
@@ -1605,6 +1682,11 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
     WG_COM_V2_SET_DATA_UINT(12.50f, wg_com_v2_param.AuotReverseOpenVoltB);
     WG_COM_V2_SET_DATA_UINT(12.00f, wg_com_v2_param.AuotReverseShutVoltB);
     WG_COM_V2_SET_DATA_INT(95.0f, wg_com_v2_param.SetTemp2);
+    WG_COM_V2_SET_DATA_UINT(8.00f, wg_com_v2_param.SleepExitVoltage);
+    WG_COM_V2_SET_DATA_UINT(60U, wg_com_v2_param.AgmReverseCcRampMinutes);
+    set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh,
+               (uint16_t)(get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo) + 50U));
+    WG_COM_V2_SET_DATA_UINT(0U, wg_com_v2_param.FastCharge48VEnable);
 
     return eeprom_factory_restore_current_from_runtime_verified();
 }
@@ -2653,6 +2735,8 @@ uint8_t eeprom_apply_battery_mode_profiles(void)
 {
     uint16_t bat_type_a;
     uint16_t bat_type_b;
+    uint16_t previous_inp_uvlo = 0U;
+    uint16_t applied_inp_uvlo = 0U;
     eeprom_system_profile_t profile;
 
     eeprom_refresh_control_cache();
@@ -2704,8 +2788,17 @@ uint8_t eeprom_apply_battery_mode_profiles(void)
         fault_clear_alarm(ALARM_AUTOSYS_NO_SYSTEM);
     }
 
+    previous_inp_uvlo = get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo);
     eeprom_profile_read_or_init(1, bat_type_a, &profile);
     eeprom_profile_apply(1, &profile);
+    applied_inp_uvlo = get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo);
+    if((eeprom_battery_profile_reload_pending != 0U) &&
+       (applied_inp_uvlo != previous_inp_uvlo))
+    {
+        set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltage, 800U);
+        set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh,
+                   (uint16_t)(applied_inp_uvlo + 50U));
+    }
     eeprom_profile_read_or_init(0, bat_type_b, &profile);
     eeprom_profile_apply(0, &profile);
     get_wg_com_data_rum();
@@ -2813,6 +2906,7 @@ void eeprom_cfg_init(void)
     uint8_t p02_read_ok;
     uint8_t p03_cal_read_ok;
     uint8_t p03_user_read_ok;
+    uint8_t extended_settings_fixed = 0U;
 
     p00_read_ok = eeprom_boot_read_page(P00_ADDR);
     app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_P00, EEPROM_PAGE_P00_CURRENT,
@@ -2881,6 +2975,7 @@ void eeprom_cfg_init(void)
        (!eeprom_page_is_blank((uint8_t *)&eeprom_page_read_data, EEPROM_PARAM_USER_SIZE)))
     {
         eeprom_param_copy_user_from_page(&eeprom_wg_com_v2_param.wg_com_v2_param);
+        extended_settings_fixed = eeprom_param_fix_extended_settings(&eeprom_wg_com_v2_param.wg_com_v2_param);
     }
     else
     {
@@ -2893,6 +2988,11 @@ void eeprom_cfg_init(void)
     if(eeprom_param_fix_safe_temperatures(&eeprom_wg_com_v2_param.wg_com_v2_param))
     {
         eeprom_current_param_valid = 0;
+    }
+    if((extended_settings_fixed != 0U) && (eeprom_current_param_valid != 0U))
+    {
+        eeprom_param_copy_user_to_page(&eeprom_wg_com_v2_param.wg_com_v2_param);
+        (void)eeprom_write_page_verify(P03_ADDR);
     }
   
     if (eeprom_wg_com_v2_param.is_writed != EEROM_INIT_DATA)
@@ -3019,6 +3119,11 @@ void eeprom_cfg_init(void)
             WG_COM_V2_SET_DATA_UINT(12.50f, wg_com_v2_param.AuotReverseOpenVoltB);
             WG_COM_V2_SET_DATA_UINT(12.00f, wg_com_v2_param.AuotReverseShutVoltB);
             WG_COM_V2_SET_DATA_INT(95.0f, wg_com_v2_param.SetTemp2);
+            WG_COM_V2_SET_DATA_UINT(8.00f, wg_com_v2_param.SleepExitVoltage);
+            WG_COM_V2_SET_DATA_UINT(60U, wg_com_v2_param.AgmReverseCcRampMinutes);
+            set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh,
+                       (uint16_t)(get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo) + 50U));
+            WG_COM_V2_SET_DATA_UINT(0U, wg_com_v2_param.FastCharge48VEnable);
 
             memcpy((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_param,
                    (uint8_t *)&wg_com_v2_param,
@@ -3102,6 +3207,7 @@ void eeprom_cfg_init(void)
         if(!eeprom_page_is_blank((uint8_t *)&eeprom_page_read_data, EEPROM_PARAM_USER_SIZE))
         {
             eeprom_param_copy_user_from_page(&eeprom_backup_wg_com_v2_param.wg_com_v2_param);
+            (void)eeprom_param_fix_extended_settings(&eeprom_backup_wg_com_v2_param.wg_com_v2_param);
         }
     }
     WG_COM_V2_GET_DATA_UINT(State_Control_Data.SetPowerMode, wg_com_v2_ctrl.SetPowerMode);

@@ -682,6 +682,13 @@ static void handle_set_parameter_area(uint32_t gdn, uint8_t *data, uint8_t len)
             rvc_put_reg_u16_be(tx_data, 1U, &wg_com_v2_param.AuotReverseOpenVoltB);
             rvc_put_reg_u16_be(tx_data, 3U, &wg_com_v2_param.AuotReverseShutVoltB);
             break;
+        case RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R:
+            tx_can_id = build_can_id(6, RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R, rvc_address_get_current());
+            rvc_put_reg_u16_be(tx_data, 1U, &wg_com_v2_param.SleepExitVoltage);
+            rvc_put_reg_u16_be(tx_data, 3U, &wg_com_v2_param.AgmReverseCcRampMinutes);
+            rvc_put_reg_u16_be(tx_data, 5U, &wg_com_v2_param.SleepExitVoltageHigh);
+            tx_data[7] = (get_uint16((uint8_t *)&wg_com_v2_param.FastCharge48VEnable) != 0U) ? 1U : 0U;
+            break;
         default:
             return;
     }
@@ -862,7 +869,7 @@ static void handle_set_parameter_area_w(uint32_t gdn, uint8_t *data, uint8_t len
     //uint32_t tx_can_id = 0;//build_can_id(6, RVC_DGN_ACKNOWLEDGEMENT, rvc_address_get_current());
     //uint8_t tx_data[8];
     uint32_t send_gnd = 0;
-    uint16_t values[3] = {0};
+    uint16_t values[4] = {0};
     switch(gdn){
         case RVC_DGN_PROPRIETARY_SET_AVOLT_ACURR_APOWER_W:
             values[0] = rvc_get_write_u16(data, 1U);
@@ -971,6 +978,33 @@ static void handle_set_parameter_area_w(uint32_t gdn, uint8_t *data, uint8_t len
             }
             send_gnd = RVC_DGN_PROPRIETARY_AUOT_OPEN_SHUT_VOLT_B_R;
             break;
+        case RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_W:
+            values[0] = rvc_get_write_u16(data, 1U);
+            if(values[0] == 0xFFFFU)
+            {
+                values[0] = get_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltage);
+            }
+            values[1] = rvc_get_write_u16(data, 5U);
+            if(values[1] == 0xFFFFU)
+            {
+                values[1] = get_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh);
+            }
+            values[2] = rvc_get_write_u16(data, 3U);
+            if(values[2] == 0xFFFFU)
+            {
+                values[2] = get_uint16((uint8_t *)&wg_com_v2_param.AgmReverseCcRampMinutes);
+            }
+            values[3] = get_uint16((uint8_t *)&wg_com_v2_param.FastCharge48VEnable);
+            if((data[7] & 0x80U) != 0U)
+            {
+                values[3] = (uint16_t)(data[7] & 0x01U);
+            }
+            if(rvc_write_register_words((uint16_t)(WG_COM_V2_PARAM_ADDR + 0x34U), values, 4U) == 0U)
+            {
+                return;
+            }
+            send_gnd = RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R;
+            break;
         default:
             return;
 
@@ -1075,6 +1109,7 @@ void rvc_message_handler_process(uint32_t can_id, uint8_t *data, uint8_t len)
         case RVC_DGN_PROPRIETARY_SET_BCHARG_BFULL_LED_CURR_R:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_VEER_SHUT_VOLT_A_R:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_SHUT_VOLT_B_R:
+        case RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R:
             if (rvc_is_pc_source(can_id) != 0U)
             {
                 handle_set_parameter_area(dgn, data, len);
@@ -1114,6 +1149,7 @@ void rvc_message_handler_process(uint32_t can_id, uint8_t *data, uint8_t len)
         case RVC_DGN_PROPRIETARY_SET_BCHARG_BFULL_LED_CURR_W:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_VEER_SHUT_VOLT_A_W:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_SHUT_VOLT_B_W:
+        case RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_W:
             handle_set_parameter_area_w(dgn, data, len);
             break;
 
@@ -1377,6 +1413,7 @@ void on_request_for_dgn(const rvc_request_for_dgn_t *req)
         case RVC_DGN_PROPRIETARY_SET_BCHARG_BFULL_LED_CURR_R:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_VEER_SHUT_VOLT_A_R:
         case RVC_DGN_PROPRIETARY_AUOT_OPEN_SHUT_VOLT_B_R:
+        case RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R:
             handle_set_parameter_area(req->requested_dgn, data, 8);
             break;
 

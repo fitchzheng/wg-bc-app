@@ -243,6 +243,10 @@ void get_wg_com_data_rum(void)
     WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.AuotReverseOpenVoltB,wg_com_v2_param.AuotReverseOpenVoltB);                     // 自动模式反向B端开启电压
     WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.AuotReverseShutVoltB,wg_com_v2_param.AuotReverseShutVoltB);                     // 自动模式反向B端关闭电压
     WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.SetTemp2,wg_com_v2_param.SetTemp2);                                             // 内部温度
+    WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.SleepExitVoltage,wg_com_v2_param.SleepExitVoltage);
+    WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.AgmReverseCcRampMinutes,wg_com_v2_param.AgmReverseCcRampMinutes);
+    WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.SleepExitVoltageHigh,wg_com_v2_param.SleepExitVoltageHigh);
+    WG_COM_V2_GET_DATA_UINT(get_wg_com_v2_data.com_param.FastCharge48VEnable,wg_com_v2_param.FastCharge48VEnable);
     if(get_wg_com_v2_data.com_realtime_data.PowerMode != get_wg_com_v2_data.com_ctrl.SetPowerMode)
     {
         WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_ctrl.SetPowerMode, wg_com_v2_realtime_data.PowerMode);

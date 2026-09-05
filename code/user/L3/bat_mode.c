@@ -19,6 +19,15 @@ static uint32_t ClearChargeFlagDelay = 0;
 static uint32_t LiBatFullDelay = 0;
 static uint32_t CurrentReached90PercentDelay = 0;
 static uint32_t PowerReached90PercentDelay = 0; 
+#define AGM_REVERSE_CC_RAMP_TICKS_PER_SECOND (100U)
+
+static uint16_t AgmReverseCcRampTick = 0U;
+static uint16_t AgmReverseCcRampSeconds = 0U;
+static uint16_t AgmReverseCcRampTotalSeconds = 0U;
+static float AgmReverseCcRampVolt = 0.0f;
+static float AgmReverseCcRampStep = 0.0f;
+static uint8_t AgmReverseCcRampActive = 0U;
+static uint8_t AgmReverseCcRampCompleted = 0U;
 
 
 const BAT_MODE_CONFIG_T Bat_Sys_Volt_Config[eBAT_SYS_VOLT_MAX][eBAT_TYPE_MAX] = {
@@ -464,9 +473,21 @@ const BAT_MODE_CONFIG_T Bat_Sys_Volt_Config[eBAT_SYS_VOLT_MAX][eBAT_TYPE_MAX] = 
     },
 };
 
+#define BAT_FAST_CHARGE_48V_CURR_MAX 60.0f
+#define BAT_FAST_CHARGE_48V_POWER_MAX 3500.0f
+
+static uint8_t bat_fast_charge_48v_active(uint16_t bat_type)
+{
+    return ((get_wg_com_v2_data.com_ctrl.SetPowerMode == eSET_BAT_MODE) &&
+            (get_wg_com_v2_data.com_param.FastCharge48VEnable != 0U) &&
+            ((bat_type & 0x00FFU) == eSYS_48V)) ? 1U : 0U;
+}
+
 void bat_a_arguments_limi(void)
 {
     float verify_data = 0.00f;
+    float curr_max = 0.0f;
+    float power_max = 0.0f;
     uint16_t BatTypeA = get_wg_com_v2_data.com_ctrl.InpBatyType;
     if(((BatTypeA&0xff00)>>8) == eBAT_AUTOSYS){
 		BatTypeA = (eBAT_TYPE_AGM << 8) | (BatTypeA&0x00FF);
@@ -479,11 +500,18 @@ void bat_a_arguments_limi(void)
         verify_data = get_wg_com_v2_data.com_param.SetInpVolt;
         LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutVoltMax,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutVoltMin,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutVoltDefault,get_wg_com_v2_data.com_param.SetInpVolt);
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetInpVolt) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetInpVolt, wg_com_v2_param.SetInpVolt);}
+        curr_max = Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrMax;
+        power_max = Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerMax;
+        if(bat_fast_charge_48v_active(BatTypeA) != 0U)
+        {
+            curr_max = BAT_FAST_CHARGE_48V_CURR_MAX;
+            power_max = BAT_FAST_CHARGE_48V_POWER_MAX;
+        }
         verify_data = get_wg_com_v2_data.com_param.SetInpCurr;
-        LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrMax,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrMin,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrDefault,get_wg_com_v2_data.com_param.SetInpCurr);
+        LIMIT_MAX_MIN(curr_max,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrMin,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutCurrDefault,get_wg_com_v2_data.com_param.SetInpCurr);
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetInpCurr) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetInpCurr, wg_com_v2_param.SetInpCurr);}
         verify_data = get_wg_com_v2_data.com_param.SetInpCurrPower;
-        LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerMax,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerMin,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerDefault,get_wg_com_v2_data.com_param.SetInpCurrPower);
+        LIMIT_MAX_MIN(power_max,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerMin,Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OutPowerDefault,get_wg_com_v2_data.com_param.SetInpCurrPower);
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetInpCurrPower) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetInpCurrPower, wg_com_v2_param.SetInpCurrPower);}
         verify_data = get_wg_com_v2_data.com_param.AuotForwardOpenVoltA;
         LIMIT_MAX_MIN((Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OpenVoltA+2.0f),(Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OpenVoltA-2.0f),Bat_Sys_Volt_Config[(BatTypeA&0x00FF)][((BatTypeA&0xff00)>>8)].OpenVoltA,get_wg_com_v2_data.com_param.AuotForwardOpenVoltA);
@@ -510,6 +538,8 @@ void bat_a_arguments_limi(void)
 void bat_b_arguments_limi(void)
 {
     float verify_data = 0.00f;
+    float curr_max = 0.0f;
+    float power_max = 0.0f;
     uint16_t BatTypeB = get_wg_com_v2_data.com_ctrl.OutBatyType;
     if(((BatTypeB&0xff00)>>8) == eBAT_AUTOSYS){
 		BatTypeB = (eBAT_TYPE_AGM << 8) | (BatTypeB&0x00FF);
@@ -522,6 +552,13 @@ void bat_b_arguments_limi(void)
         verify_data = get_wg_com_v2_data.com_param.SetOutVolt;
         LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutVoltMax,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutVoltMin,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutVoltDefault,get_wg_com_v2_data.com_param.SetOutVolt);
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetOutVolt) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetOutVolt, wg_com_v2_param.SetOutVolt);}
+        curr_max = Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrMax;
+        power_max = Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerMax;
+        if(bat_fast_charge_48v_active(BatTypeB) != 0U)
+        {
+            curr_max = BAT_FAST_CHARGE_48V_CURR_MAX;
+            power_max = BAT_FAST_CHARGE_48V_POWER_MAX;
+        }
         verify_data = get_wg_com_v2_data.com_param.SetOutCurr;
         if((get_wg_com_v2_data.com_ctrl.SetPowerMode == eMPPT_MODE) ||
            (get_wg_com_v2_data.com_ctrl.MpptSwitch != 0U))
@@ -530,7 +567,7 @@ void bat_b_arguments_limi(void)
         }
         else
         {
-            LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrMax,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrMin,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrDefault,get_wg_com_v2_data.com_param.SetOutCurr);
+            LIMIT_MAX_MIN(curr_max,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrMin,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutCurrDefault,get_wg_com_v2_data.com_param.SetOutCurr);
         }
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetOutCurr) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetOutCurr, wg_com_v2_param.SetOutCurr);}
         verify_data = get_wg_com_v2_data.com_param.SetOutCurrPower;
@@ -541,7 +578,7 @@ void bat_b_arguments_limi(void)
         }
         else
         {
-            LIMIT_MAX_MIN(Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerMax,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerMin,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerDefault,get_wg_com_v2_data.com_param.SetOutCurrPower);
+            LIMIT_MAX_MIN(power_max,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerMin,Bat_Sys_Volt_Config[(BatTypeB&0x00FF)][((BatTypeB&0xff00)>>8)].OutPowerDefault,get_wg_com_v2_data.com_param.SetOutCurrPower);
         }
         if(float_equal(verify_data,get_wg_com_v2_data.com_param.SetOutCurrPower) == 1){WG_COM_V2_SET_DATA_UINT(get_wg_com_v2_data.com_param.SetOutCurrPower, wg_com_v2_param.SetOutCurrPower);}
         verify_data = get_wg_com_v2_data.com_param.AuotReverseOpenVoltB;
@@ -691,7 +728,11 @@ void BattChargingCurve(charge_state_data_t *bat_charge_data,uint8_t soft_flag)
     float SetOutFullLedCurr = 0.0f;     // 设置输出充满指示灯电流
     uint16_t OutPower = 0;              // 显示输出功率
     uint16_t SetOutCurrPower;           // 设置输出功率
+    uint16_t agm_ramp_minutes = 0U;
+    uint16_t agm_ramp_total_seconds = 0U;
+    uint16_t agm_ramp_remaining_seconds = 0U;
     uint8_t bat_step = 0;
+    uint8_t agm_reverse_cc_ramp_enabled = 0U;
     float temp_derate_ratio = bat_charge_data->temp_derate_ratio;
     static uint8_t record_bat_step = 0;
     static uint8_t exeion_step = 0;
@@ -787,6 +828,20 @@ void BattChargingCurve(charge_state_data_t *bat_charge_data,uint8_t soft_flag)
     ChargeVolt = bat_charge_data->SetOutVolt * 0.70f;
     PrechargeVolt = bat_charge_data->SetOutVolt * 0.65f;
 
+    agm_reverse_cc_ramp_enabled = ((bat_charge_data->check_state == eADDRS_BACKWARD) &&
+                                   (Get_Charge_State() == eBAT_LA_AGM) &&
+                                   (bat_charge_data->get_is_run == 1U)) ? 1U : 0U;
+    if(agm_reverse_cc_ramp_enabled == 0U)
+    {
+        AgmReverseCcRampActive = 0U;
+        AgmReverseCcRampTick = 0U;
+        AgmReverseCcRampSeconds = 0U;
+        AgmReverseCcRampTotalSeconds = 0U;
+        AgmReverseCcRampVolt = 0.0f;
+        AgmReverseCcRampStep = 0.0f;
+        AgmReverseCcRampCompleted = 0U;
+    }
+
     switch(Get_Charge_State())
     {
         case eBAT_LA_AGM:
@@ -833,6 +888,10 @@ void BattChargingCurve(charge_state_data_t *bat_charge_data,uint8_t soft_flag)
             bat_charge_data->bat_state.LithiumBatOnOff = 0;
             break;
 		case 1:  // 铅酸电池
+            if((AgmReverseCcRampActive == 0U) ||
+               (agm_reverse_cc_ramp_enabled == 0U) ||
+               (bat_charge_data->SetCharState != eCC_CHARGE))
+            {
 			if(OutVolt >= ChargeVolt){ // 70%
 				if(OutCurr < SetOutFullLedCurr){
                     if(++FloatChargingDelay >= TIME_CNT_BAT_TYPE_200MS_IN_10MS)
@@ -883,17 +942,104 @@ void BattChargingCurve(charge_state_data_t *bat_charge_data,uint8_t soft_flag)
                 ChargeCCDelay = 0;
 			}
 
+            }
+
 			switch(bat_charge_data->SetCharState)
 			{
 				case ePRE_CHARGE:
 					bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
 					bat_charge_data->ActualOutCurr = bat_charge_data->SetOutCurr*0.20f;
 					break;
-				case eCC_CHARGE:
-				case eCV_CHARGE:
-					bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
-					bat_charge_data->ActualOutCurr = bat_charge_data->SetOutCurr;
-					break;
+                case eCC_CHARGE:
+                    if(agm_reverse_cc_ramp_enabled != 0U)
+                    {
+                        WG_COM_V2_GET_DATA_UINT(agm_ramp_minutes, wg_com_v2_param.AgmReverseCcRampMinutes);
+                        if((agm_ramp_minutes < 1U) || (agm_ramp_minutes > 300U))
+                        {
+                            agm_ramp_minutes = 60U;
+                        }
+                        agm_ramp_total_seconds = (uint16_t)((uint32_t)agm_ramp_minutes * 60U);
+
+                        if(AgmReverseCcRampCompleted == 0U)
+                        {
+                            if(AgmReverseCcRampActive == 0U)
+                            {
+                                AgmReverseCcRampTotalSeconds = agm_ramp_total_seconds;
+                                AgmReverseCcRampVolt = OutVolt;
+                                if(AgmReverseCcRampVolt >= bat_charge_data->SetOutVolt)
+                                {
+                                    AgmReverseCcRampSeconds = AgmReverseCcRampTotalSeconds;
+                                }
+                                else
+                                {
+                                    AgmReverseCcRampStep =
+                                        (bat_charge_data->SetOutVolt - AgmReverseCcRampVolt) /
+                                        (float)AgmReverseCcRampTotalSeconds;
+                                }
+                                AgmReverseCcRampTick = 0U;
+                                AgmReverseCcRampActive = 1U;
+                            }
+                            else if(AgmReverseCcRampTotalSeconds != agm_ramp_total_seconds)
+                            {
+                                AgmReverseCcRampTotalSeconds = agm_ramp_total_seconds;
+                                if((AgmReverseCcRampSeconds < AgmReverseCcRampTotalSeconds) &&
+                                   (AgmReverseCcRampVolt < bat_charge_data->SetOutVolt))
+                                {
+                                    agm_ramp_remaining_seconds =
+                                        (uint16_t)(AgmReverseCcRampTotalSeconds - AgmReverseCcRampSeconds);
+                                    AgmReverseCcRampStep =
+                                        (bat_charge_data->SetOutVolt - AgmReverseCcRampVolt) /
+                                        (float)agm_ramp_remaining_seconds;
+                                }
+                                else
+                                {
+                                    AgmReverseCcRampSeconds = AgmReverseCcRampTotalSeconds;
+                                    AgmReverseCcRampStep = 0.0f;
+                                }
+                            }
+
+                            if(AgmReverseCcRampSeconds < AgmReverseCcRampTotalSeconds)
+                            {
+                                AgmReverseCcRampTick++;
+                                if(AgmReverseCcRampTick >= AGM_REVERSE_CC_RAMP_TICKS_PER_SECOND)
+                                {
+                                    AgmReverseCcRampTick = 0U;
+                                    AgmReverseCcRampSeconds++;
+                                    AgmReverseCcRampVolt += AgmReverseCcRampStep;
+                                    if(AgmReverseCcRampVolt > bat_charge_data->SetOutVolt)
+                                    {
+                                        AgmReverseCcRampVolt = bat_charge_data->SetOutVolt;
+                                    }
+                                }
+                                bat_charge_data->ActualOutVolt = AgmReverseCcRampVolt;
+                            }
+
+                            if(AgmReverseCcRampSeconds >= AgmReverseCcRampTotalSeconds)
+                            {
+                                bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
+                                bat_charge_data->SetCharState = eFLOAT_CHARGE;
+                                AgmReverseCcRampActive = 0U;
+                                AgmReverseCcRampTick = 0U;
+                                AgmReverseCcRampSeconds = 0U;
+                                AgmReverseCcRampTotalSeconds = 0U;
+                                AgmReverseCcRampCompleted = 1U;
+                            }
+                        }
+                        else
+                        {
+                            bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
+                        }
+                    }
+                    else
+                    {
+                        bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
+                    }
+                    bat_charge_data->ActualOutCurr = bat_charge_data->SetOutCurr;
+                    break;
+                case eCV_CHARGE:
+                    bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt;
+                    bat_charge_data->ActualOutCurr = bat_charge_data->SetOutCurr;
+                    break;
 				case eFLOAT_CHARGE:
 					bat_charge_data->ActualOutVolt = bat_charge_data->SetOutVolt*0.92f;
 					bat_charge_data->ActualOutCurr = bat_charge_data->SetOutCurr;

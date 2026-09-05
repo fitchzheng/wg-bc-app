@@ -770,6 +770,50 @@ void Get_CAN_Communications_Content (uint32_t can_id, uint8_t *data, uint8_t len
                     data[7] = 0;                                                                            // ±£¡Ù
                 }
                 break;
+            case SET_SLEEP_EXIT_VOLTAGE:
+                if(data[1] == 0x88){
+                    (void)can_write_param_u16(&wg_com_v2_param.SleepExitVoltage, can_get_u16_be(data, 2));
+                }else if(data[1] == 0x22){
+                    can_put_u16_be(data, 2, can_read_u16_field(&wg_com_v2_param.SleepExitVoltage));
+                    data[4] = 0;
+                    data[5] = 0;
+                    data[6] = 0;
+                    data[7] = 0;
+                }
+                break;
+            case SET_SLEEP_EXIT_VOLTAGE_HIGH:
+                if(data[1] == 0x88){
+                    (void)can_write_param_u16(&wg_com_v2_param.SleepExitVoltageHigh, can_get_u16_be(data, 2));
+                }else if(data[1] == 0x22){
+                    can_put_u16_be(data, 2, can_read_u16_field(&wg_com_v2_param.SleepExitVoltageHigh));
+                    data[4] = 0;
+                    data[5] = 0;
+                    data[6] = 0;
+                    data[7] = 0;
+                }
+                break;
+            case SET_AGM_REVERSE_CC_RAMP_TIME:
+                if(data[1] == 0x88){
+                    (void)can_write_param_u16(&wg_com_v2_param.AgmReverseCcRampMinutes, can_get_u16_be(data, 2));
+                }else if(data[1] == 0x22){
+                    can_put_u16_be(data, 2, can_read_u16_field(&wg_com_v2_param.AgmReverseCcRampMinutes));
+                    data[4] = 0;
+                    data[5] = 0;
+                    data[6] = 0;
+                    data[7] = 0;
+                }
+                break;
+            case SET_FAST_CHARGE_48V_ENABLE:
+                if(data[1] == 0x88){
+                    (void)can_write_param_u16(&wg_com_v2_param.FastCharge48VEnable, can_get_u16_be(data, 2));
+                }else if(data[1] == 0x22){
+                    can_put_u16_be(data, 2, can_read_u16_field(&wg_com_v2_param.FastCharge48VEnable));
+                    data[4] = 0;
+                    data[5] = 0;
+                    data[6] = 0;
+                    data[7] = 0;
+                }
+                break;
             case MFG_PROTOCOL_VERSION:
                 if(data[1] != 0x22){return;}
                 can_put_u16_be(data, 2, can_read_u16_field(&wg_com_v2_product_info.ProtocolVersion[0]));

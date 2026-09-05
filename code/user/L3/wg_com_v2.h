@@ -207,6 +207,10 @@ typedef struct
     uint16_t AuotReverseOpenVoltB; // 自动模式反向B端开启电压
     uint16_t AuotReverseShutVoltB; // 自动模式反向B端关闭电压
     int16_t SetTemp2;             // 内部温度
+    uint16_t SleepExitVoltage;       // Sleep exit voltage lower threshold, 0.01V
+    uint16_t SleepExitVoltageHigh;   // Sleep exit voltage upper threshold, 0.01V
+    uint16_t AgmReverseCcRampMinutes;// AGM reverse CC voltage ramp time, min
+    uint16_t FastCharge48VEnable;    // 48V fast charge enable: 0 off, 1 on
 } wg_com_v2_param_t;
 
 #pragma pack()

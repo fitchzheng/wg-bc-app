@@ -91,6 +91,8 @@
 #define RVC_DGN_PROPRIETARY_APP_DEBUG_EVENT_R              0xEF40  // APP debug event ring read
 #define RVC_DGN_PROPRIETARY_CALIBRATION_R                  0xEF42  // calibration readback
 #define RVC_DGN_PROPRIETARY_CALIBRATION_W                  0xEF43  // calibration read/write command
+#define RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_R            0xEF44  // sleep exit low/high voltage / AGM reverse CC ramp time
+#define RVC_DGN_PROPRIETARY_EXTENDED_SETTINGS_W            0xEF45  // sleep exit low/high voltage / AGM reverse CC ramp time
 #if (APP_PARALLEL_CAN_FEATURES == 1)
 #define RVC_DGN_PROPRIETARY_PARALLEL_UID_ANNOUNCE          0xEF60
 #define RVC_DGN_PROPRIETARY_PARALLEL_UID_ASSIGN            0xEF62

@@ -181,6 +181,8 @@ static const realtime_data_unit_map_t unit_map[] = {
     {&wg_com_v2_param.AuotForwardShutVoltA, 0.01f},
     {&wg_com_v2_param.AuotReverseOpenVoltB, 0.01f},
     {&wg_com_v2_param.AuotReverseShutVoltB, 0.01f},
+    {&wg_com_v2_param.SleepExitVoltage, 0.01f},
+    {&wg_com_v2_param.SleepExitVoltageHigh, 0.01f},
 };
 
 static const wg_com_v2_data_lmt_map_t lmt_map[] = {
@@ -258,6 +260,10 @@ static const wg_com_v2_data_lmt_map_t lmt_map[] = {
     {&wg_com_v2_param.AuotReverseOpenVoltB, 6000, 100},
     {&wg_com_v2_param.AuotReverseShutVoltB, 6000, 100},
     {&wg_com_v2_param.SetTemp2, 115, 50},
+    {&wg_com_v2_param.SleepExitVoltage, 6100, 0},
+    {&wg_com_v2_param.AgmReverseCcRampMinutes, 300, 1},
+    {&wg_com_v2_param.SleepExitVoltageHigh, 6400, 0},
+    {&wg_com_v2_param.FastCharge48VEnable, 1, 0},
 };
 
 float get_unit_for_addr(void *p)
@@ -283,6 +289,8 @@ const wg_com_v2_data_lmt_map_t *get_lmt_for_addr(void *p)
 #define STANDARD_MODE_A_POWER_MAX 1500U
 #define MPPT_MODE_CURR_MAX_RAW 8500U
 #define MPPT_MODE_POWER_MAX 2500U
+#define FAST_CHARGE_48V_CURR_MAX_RAW 6000U
+#define FAST_CHARGE_48V_POWER_MAX 3500U
 
 static uint8_t wg_com_v2_mppt_limits_active(void)
 {
@@ -291,9 +299,53 @@ static uint8_t wg_com_v2_mppt_limits_active(void)
 
     return ((power_mode == eMPPT_MODE) || (mppt_switch != 0U)) ? 1U : 0U;
 }
+static uint8_t wg_com_v2_fast_charge_48v_active(uint16_t bat_type)
+{
+    uint16_t power_mode = get_uint16((uint8_t *)&wg_com_v2_ctrl.SetPowerMode);
+    uint16_t enabled = get_uint16((uint8_t *)&wg_com_v2_param.FastCharge48VEnable);
+
+    return ((power_mode == eSET_BAT_MODE) &&
+            (enabled != 0U) &&
+            ((bat_type & 0x00FFU) == eSYS_48V)) ? 1U : 0U;
+}
+
 static uint16_t get_dynamic_up_lmt_for_addr(void *p, const wg_com_v2_data_lmt_map_t *lmt)
 {
     uint16_t power_mode = get_uint16((uint8_t *)&wg_com_v2_ctrl.SetPowerMode);
+    uint16_t bat_type_a = get_uint16((uint8_t *)&wg_com_v2_ctrl.InpBatyType);
+    uint16_t bat_type_b = get_uint16((uint8_t *)&wg_com_v2_ctrl.OutBatyType);
+    uint16_t inp_uvlo = get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo);
+    uint32_t high_max_wide = (uint32_t)inp_uvlo + 300UL;
+
+    if(p == (void *)&wg_com_v2_param.SleepExitVoltage)
+    {
+        return (inp_uvlo > 100U) ? (uint16_t)(inp_uvlo - 100U) : 0U;
+    }
+    if(p == (void *)&wg_com_v2_param.SleepExitVoltageHigh)
+    {
+        return (high_max_wide > 65535UL) ? 65535U : (uint16_t)high_max_wide;
+    }
+
+    if((p == (void *)&wg_com_v2_param.SetInpCurr) &&
+       (wg_com_v2_fast_charge_48v_active(bat_type_a) != 0U))
+    {
+        return FAST_CHARGE_48V_CURR_MAX_RAW;
+    }
+    if((p == (void *)&wg_com_v2_param.SetOutCurr) &&
+       (wg_com_v2_fast_charge_48v_active(bat_type_b) != 0U))
+    {
+        return FAST_CHARGE_48V_CURR_MAX_RAW;
+    }
+    if((p == (void *)&wg_com_v2_param.SetInpCurrPower) &&
+       (wg_com_v2_fast_charge_48v_active(bat_type_a) != 0U))
+    {
+        return FAST_CHARGE_48V_POWER_MAX;
+    }
+    if((p == (void *)&wg_com_v2_param.SetOutCurrPower) &&
+       (wg_com_v2_fast_charge_48v_active(bat_type_b) != 0U))
+    {
+        return FAST_CHARGE_48V_POWER_MAX;
+    }
 
     if((p == (void *)&wg_com_v2_param.SetInpCurrPower) &&
        (power_mode == eSET_STANDARD_MODE))
@@ -896,6 +948,30 @@ static void wg_com_v2_force_lmt_uint_for_save(void *addr)
     }
 }
 
+static void wg_com_v2_normalize_sleep_exit_thresholds(void)
+{
+    uint16_t inp_uvlo = get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo);
+    uint16_t low = get_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltage);
+    uint16_t high = get_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh);
+    uint16_t low_max = (inp_uvlo > 100U) ? (uint16_t)(inp_uvlo - 100U) : 0U;
+    uint16_t high_min = (inp_uvlo > 300U) ? (uint16_t)(inp_uvlo - 300U) : 0U;
+    uint32_t high_max_wide = (uint32_t)inp_uvlo + 300UL;
+    uint16_t high_max = (high_max_wide > 65535UL) ? 65535U : (uint16_t)high_max_wide;
+
+    if(low > low_max)
+    {
+        low = low_max;
+    }
+    UP_DN_LMT(high, high_max, high_min);
+    if(high <= low)
+    {
+        high = (uint16_t)(low + 1U);
+    }
+
+    set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltage, low);
+    set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh, high);
+}
+
 static void wg_com_v2_normalize_p03_user_for_save(uint16_t addr, uint16_t count)
 {
     uint32_t write_start = (uint32_t)addr;
@@ -937,6 +1013,8 @@ static void wg_com_v2_normalize_p03_user_for_save(uint16_t addr, uint16_t count)
             (void)wg_com_v2_get_data_uint(data_temp, lmt_map[i].addr);
         }
     }
+
+    wg_com_v2_normalize_sleep_exit_thresholds();
 }
 static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
 {
@@ -1421,6 +1499,11 @@ void wg_com_v2_init(void)
     WG_COM_V2_SET_DATA(20.0f, wg_com_v2_param.SetOutOVP);
     WG_COM_V2_SET_DATA(9.0f, wg_com_v2_param.SetInpUvlo);
     WG_COM_V2_SET_DATA(100, wg_com_v2_param.SetTemp2);
+    WG_COM_V2_SET_DATA_UINT(8.00f, wg_com_v2_param.SleepExitVoltage);
+    WG_COM_V2_SET_DATA_UINT(60U, wg_com_v2_param.AgmReverseCcRampMinutes);
+    set_uint16((uint8_t *)&wg_com_v2_param.SleepExitVoltageHigh,
+               (uint16_t)(get_uint16((uint8_t *)&wg_com_v2_param.SetInpUvlo) + 50U));
+    WG_COM_V2_SET_DATA_UINT(0U, wg_com_v2_param.FastCharge48VEnable);
 }
 
 REG_INIT(wg_com_v2_init)

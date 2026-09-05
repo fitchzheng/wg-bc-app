@@ -181,6 +181,10 @@ typedef struct
     float AuotReverseOpenVoltB;  // 自动模式反向B端开启电压
     float AuotReverseShutVoltB;  // 自动模式反向B端关闭电压
     int16_t SetTemp2;            // 内部温度
+    float SleepExitVoltage;         // Sleep exit voltage lower threshold
+    float SleepExitVoltageHigh;     // Sleep exit voltage upper threshold
+    uint16_t AgmReverseCcRampMinutes;// AGM reverse CC voltage ramp time
+    uint16_t FastCharge48VEnable;   // 48V fast charge enable: 0 off, 1 on
 } com_param_t;
 
 typedef struct

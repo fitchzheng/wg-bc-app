@@ -18,6 +18,7 @@
 #include "parallel_mode.h"
 
 #define SLEEP_LOW_B_UVP_DELAY_COUNT (300U)
+#define SLEEP_VOLTAGE_CHECK_DELAY_COUNT (60U)
 #define SLEEP_LOW_B_UVP_FAULT_MASK  (1UL << (uint32_t)FAULT_RVS12_UVP)
 
 static uint8_t bat_sleep_battery_type_allowed(uint16_t bat_type)
@@ -46,6 +47,7 @@ static uint8_t bat_sleep_condition_met(uint16_t PowerMode, uint16_t SleepModeOnO
     return ((PowerMode == eSET_BAT_MODE)                          &&
             (fault_get_fault() == 0)                                    &&
             (bat_sleep_charge_state_allowed(bat_type) == 1)             &&
+            (get_wg_com_v2_data.com_realtime_data.InpCurr < 1.0f)         &&
             (bat_sleep_battery_type_allowed(bat_type) == 1)             &&
             (get_check_state_data() == ADDRS_BACKWARD)                  &&
             (get_wg_com_v2_data.BatModeFRState == 0)                    &&
@@ -153,6 +155,7 @@ typedef enum
 
 static sleep_state_t sleep_state = SLEEP_IDLE;
 static uint8_t sleep_low_b_uvp_active = 0U;
+static uint16_t sleep_voltage_check_count = 0U;
 
 static void sleep_cancel(void)
 {
@@ -170,6 +173,7 @@ void sleep_low_power_commit(void)
         stop_time_flag = 1;
         sleep_report_state_flag = 1;
         InitFlag = 0;
+        sleep_voltage_check_count = 0U;
         stop = 1;
     }
 }
@@ -179,6 +183,7 @@ uint8_t bsp_pwc_stop_rum(void)
     float fvs48 = 0;
     float rvs12_recover = 0.0f;
     uint8_t re_state = 0;
+    uint8_t voltage_check_due = 0U;
     
     if (LL_OK == STOP_IsReady() && (stop == 1))
     {
@@ -233,6 +238,12 @@ uint8_t bsp_pwc_stop_rum(void)
     else
     {
 
+        if(++sleep_voltage_check_count >= SLEEP_VOLTAGE_CHECK_DELAY_COUNT)
+        {
+            sleep_voltage_check_count = 0U;
+            voltage_check_due = 1U;
+        }
+
         bsp_adc_init_pwc();
         bsp_hrpwm_init_pwc();
         for(uint16_t i = 0;i < 0xffff;i++)
@@ -285,10 +296,11 @@ uint8_t bsp_pwc_stop_rum(void)
         bsp_pwm_deinit();
  
         if((pwc_vccvs > 9.0f) ||
-           ((sleep_low_b_uvp_active == 1U) && (pwc_rvs12 > rvs12_recover)) ||
-           ((sleep_low_b_uvp_active == 0U) &&
-            (pwc_fvs48 > 8.0f) &&
-            (pwc_fvs48 < (fvs48+0.5f))))
+           ((voltage_check_due == 1U) &&
+            (((sleep_low_b_uvp_active == 1U) && (pwc_rvs12 > rvs12_recover)) ||
+             ((sleep_low_b_uvp_active == 0U) &&
+              (pwc_fvs48 > get_wg_com_v2_data.com_param.SleepExitVoltage) &&
+              (pwc_fvs48 < get_wg_com_v2_data.com_param.SleepExitVoltageHigh)))))
         { 
             sleep_low_b_uvp_active = 0U;
             NVIC_SystemReset();
