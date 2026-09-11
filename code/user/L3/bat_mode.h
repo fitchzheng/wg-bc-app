@@ -24,8 +24,8 @@
 #define BAT_SYS_12V_AGM_CLOSE_VOLT_B                    12.00f
 #define BAT_SYS_12V_AGM_SET_LED_CHAR_CURR               (BAT_SYS_12V_AGM_DEFAULT_CHURR_VOLT*0.15f)
 #define BAT_SYS_12V_AGM_SET_LED_FULL_CURR               (BAT_SYS_12V_AGM_SET_LED_CHAR_CURR-0.5f)
-#define BAT_SYS_12V_AGM_SET_UVLO                        12.00f
-#define BAT_SYS_12V_AGM_SET_UVLORECOVER                 13.00f
+#define BAT_SYS_12V_AGM_SET_UVLO                        12.20f
+#define BAT_SYS_12V_AGM_SET_UVLORECOVER                 13.20f
 #define BAT_SYS_12V_AGM_SET_OVP                         (BAT_SYS_12V_AGM_DEFAULT_OUT_VOLT+2.0f)
 #define BAT_SYS_12V_AGM_SET_OVPRECOVER                  (BAT_SYS_12V_AGM_DEFAULT_OUT_VOLT+1.0f)
 
@@ -66,10 +66,10 @@
 #define BAT_SYS_24V_AGM_CLOSE_VOLT_B                    24.00f
 #define BAT_SYS_24V_AGM_SET_LED_CHAR_CURR               (BAT_SYS_24V_AGM_DEFAULT_CHURR_VOLT*0.15f)
 #define BAT_SYS_24V_AGM_SET_LED_FULL_CURR               (BAT_SYS_24V_AGM_SET_LED_CHAR_CURR-0.5f)
-#define BAT_SYS_24V_AGM_SET_UVLO                        24.00f
-#define BAT_SYS_24V_AGM_SET_UVLORECOVER                 25.00f
-#define BAT_SYS_24V_AGM_SET_OVP                         (BAT_SYS_24V_AGM_DEFAULT_OUT_VOLT+2.0f)
-#define BAT_SYS_24V_AGM_SET_OVPRECOVER                  (BAT_SYS_24V_AGM_DEFAULT_OUT_VOLT+1.0f)
+#define BAT_SYS_24V_AGM_SET_UVLO                        24.40f
+#define BAT_SYS_24V_AGM_SET_UVLORECOVER                 26.40f
+#define BAT_SYS_24V_AGM_SET_OVP                         32.00f
+#define BAT_SYS_24V_AGM_SET_OVPRECOVER                  31.00f
 
 #define BAT_SYS_36V_AGM_MAX_OUT_VOLT                    45.00f
 #define BAT_SYS_36V_AGM_MIN_OUT_VOLT                    30.00f
@@ -158,7 +158,7 @@
 
 #define BAT_SYS_24V_LFP_MAX_OUT_VOLT                    30.00f
 #define BAT_SYS_24V_LFP_MIN_OUT_VOLT                    15.00f
-#define BAT_SYS_24V_LFP_DEFAULT_OUT_VOLT                29.20f
+#define BAT_SYS_24V_LFP_DEFAULT_OUT_VOLT                28.80f
 #define BAT_SYS_24V_LFP_MAX_CHURR_VOLT                  100.00f
 #define BAT_SYS_24V_LFP_MIN_CHURR_VOLT                  1.00f
 #define BAT_SYS_24V_LFP_DEFAULT_CHURR_VOLT              50.00f
@@ -172,10 +172,10 @@
 #define BAT_SYS_24V_LFP_CLOSE_VOLT_B                    24.00f
 #define BAT_SYS_24V_LFP_SET_LED_CHAR_CURR               (BAT_SYS_24V_LFP_DEFAULT_CHURR_VOLT*0.15f)
 #define BAT_SYS_24V_LFP_SET_LED_FULL_CURR               (BAT_SYS_24V_LFP_SET_LED_CHAR_CURR-0.5f)
-#define BAT_SYS_24V_LFP_SET_UVLO                        24.00f
-#define BAT_SYS_24V_LFP_SET_UVLORECOVER                 25.00f
-#define BAT_SYS_24V_LFP_SET_OVP                         (BAT_SYS_24V_LFP_DEFAULT_OUT_VOLT+2.0f)
-#define BAT_SYS_24V_LFP_SET_OVPRECOVER                  (BAT_SYS_24V_LFP_DEFAULT_OUT_VOLT+1.0f)
+#define BAT_SYS_24V_LFP_SET_UVLO                        22.00f
+#define BAT_SYS_24V_LFP_SET_UVLORECOVER                 24.00f
+#define BAT_SYS_24V_LFP_SET_OVP                         30.00f
+#define BAT_SYS_24V_LFP_SET_OVPRECOVER                  29.00f
 
 #define BAT_SYS_36V_LFP_MAX_OUT_VOLT                    45.00f
 #define BAT_SYS_36V_LFP_MIN_OUT_VOLT                    30.00f
