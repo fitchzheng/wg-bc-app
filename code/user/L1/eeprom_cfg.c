@@ -31,6 +31,8 @@ static uint8_t eeprom_autosys_boot_identify_pending = 1U;
 static uint8_t eeprom_autosys_a_low_seen = 0U;
 static uint8_t eeprom_autosys_last_pg_on = 0xFFU;
 static uint8_t eeprom_autosys_last_power_on = 0xFFU;
+#define EEPROM_BOOT_READ_RETRY_COUNT 5U
+static uint8_t eeprom_boot_read_failed = 0U;
 #define EEPROM_PROFILE_RESERVED_DEFAULT 0xFFU
 #define EEPROM_PROFILE_RESERVED_USER    0xA5U
 #define EEPROM_PROFILE_TIME_MAX         180U
@@ -386,6 +388,30 @@ static void eeprom_ctrl_fill_safe_default(void)
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SleepModeOnOff);
 }
 
+static uint8_t eeprom_boot_read_page(uint16_t addr)
+{
+    uint8_t retry = 0U;
+
+    while(retry < EEPROM_BOOT_READ_RETRY_COUNT)
+    {
+        memset((uint8_t *)&eeprom_page_read_data, 0xFF, sizeof(eeprom_page_read_data));
+        if(IICx_Read_Byte(addr,
+                         (uint8_t *)&eeprom_page_read_data,
+                         sizeof(eeprom_page_read_data)) == LL_OK)
+        {
+            return 1U;
+        }
+
+        retry++;
+        if(retry < EEPROM_BOOT_READ_RETRY_COUNT)
+        {
+            bsp_iic_init();
+        }
+    }
+
+    eeprom_boot_read_failed = 1U;
+    return 0U;
+}
 static uint16_t eeprom_ctrl_make_storable_bat_type(uint16_t runtime_value, uint16_t stored_value)
 {
     uint16_t runtime_type = (runtime_value & 0xFF00U) >> 8;
@@ -503,6 +529,11 @@ static uint8_t eeprom_param_fix_safe_temperatures(wg_com_v2_param_t *param)
 
 static uint8_t eeprom_write_page_verify(uint16_t addr)
 {
+    if(eeprom_boot_read_failed != 0U)
+    {
+        return 0U;
+    }
+
 #if (APP_DEBUG_EVENT_FEATURES == 1)
     uint8_t page = app_debug_page_from_addr(addr);
     uint8_t area = app_debug_area_from_page(page);
@@ -1820,12 +1851,20 @@ static void eeprom_profile_read_or_init(uint8_t is_a_port, uint16_t bat_type, ee
     if((((bat_type & 0xff00) >> 8) != eBAT_DCDC) &&
        (((eeprom_profile_header_t *)eeprom_page_read_data)->reserved != EEPROM_PROFILE_RESERVED_USER))
     {
-        eeprom_profile_fill_default(profile, is_a_port, bat_type);
-        (void)eeprom_profile_write_payload(addr, port, type, sys, (uint8_t *)profile, sizeof(*profile));
-        app_debug_event_push(APP_DBG_EVT_PROFILE_DEFAULT, app_debug_area_from_page(app_debug_page_from_addr(addr)),
-                             app_debug_page_from_addr(addr),
-                             (uint8_t)get_wg_com_v2_data.com_ctrl.SetPowerMode,
-                             type, APP_DBG_RESULT_RETRY, sys);
+        eeprom_system_profile_t default_profile = {0};
+        uint8_t stored_reserved = ((eeprom_profile_header_t *)eeprom_page_read_data)->reserved;
+
+        eeprom_profile_fill_default(&default_profile, is_a_port, bat_type);
+        if((stored_reserved != EEPROM_PROFILE_RESERVED_DEFAULT) ||
+           (memcmp(profile, &default_profile, sizeof(default_profile)) != 0))
+        {
+            *profile = default_profile;
+            (void)eeprom_profile_write_payload(addr, port, type, sys, (uint8_t *)profile, sizeof(*profile));
+            app_debug_event_push(APP_DBG_EVT_PROFILE_DEFAULT, app_debug_area_from_page(app_debug_page_from_addr(addr)),
+                                 app_debug_page_from_addr(addr),
+                                 (uint8_t)get_wg_com_v2_data.com_ctrl.SetPowerMode,
+                                 type, APP_DBG_RESULT_RETRY, sys);
+        }
         return;
     }
     if(!eeprom_profile_sanitize(is_a_port, bat_type, profile, &fixed))
@@ -2463,20 +2502,37 @@ uint8_t eeprom_save_battery_mode_profiles(void)
 
 void eeprom_cfg_init(void)
 {
-    IICx_Read_Byte(P00_ADDR,(uint8_t *)&eeprom_page_read_data,sizeof(eeprom_page_read_data));
-    app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_P00, EEPROM_PAGE_P00_CURRENT,
-                         0, 0, APP_DBG_RESULT_OK, 0);
-    memcpy((uint8_t *)&eeprom_wg_com_v2_param, 
-           (uint8_t *)&eeprom_page_read_data, 
-           (sizeof(eeprom_wg_com_v2_param.is_writed)+sizeof(eeprom_wg_com_v2_param.wg_com_v2_product_info)));
+    uint8_t p00_read_ok = 0U;
+    uint8_t p02_read_ok = 0U;
+    uint8_t p03_cal_read_ok = 0U;
+    uint8_t p03_user_read_ok = 0U;
 
-    IICx_Read_Byte(P02_ADDR,(uint8_t *)&eeprom_page_read_data,sizeof(eeprom_page_read_data));
+    p00_read_ok = eeprom_boot_read_page(P00_ADDR);
+    app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_P00, EEPROM_PAGE_P00_CURRENT,
+                         0, 0,
+                         (p00_read_ok != 0U) ? APP_DBG_RESULT_OK : APP_DBG_RESULT_FAIL,
+                         0);
+    if(p00_read_ok != 0U)
+    {
+        memcpy((uint8_t *)&eeprom_wg_com_v2_param,
+               (uint8_t *)&eeprom_page_read_data,
+               (sizeof(eeprom_wg_com_v2_param.is_writed) +
+                sizeof(eeprom_wg_com_v2_param.wg_com_v2_product_info)));
+    }
+
+    p02_read_ok = eeprom_boot_read_page(P02_ADDR);
     app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_P02, EEPROM_PAGE_P02_CURRENT,
-                         0, 0, APP_DBG_RESULT_OK, 0);
-    memcpy((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_ctrl, 
-           (uint8_t *)&eeprom_page_read_data, 
-            sizeof(eeprom_wg_com_v2_param.wg_com_v2_ctrl));
-    if(!eeprom_ctrl_is_valid(&eeprom_wg_com_v2_param.wg_com_v2_ctrl))
+                         0, 0,
+                         (p02_read_ok != 0U) ? APP_DBG_RESULT_OK : APP_DBG_RESULT_FAIL,
+                         0);
+    if(p02_read_ok != 0U)
+    {
+        memcpy((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_ctrl,
+               (uint8_t *)&eeprom_page_read_data,
+               sizeof(eeprom_wg_com_v2_param.wg_com_v2_ctrl));
+    }
+    if((p02_read_ok == 0U) ||
+       (!eeprom_ctrl_is_valid(&eeprom_wg_com_v2_param.wg_com_v2_ctrl)))
     {
         app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_P02, EEPROM_PAGE_P02_CURRENT,
                              (uint8_t)eeprom_ctrl_get(&eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetPowerMode),
@@ -2495,15 +2551,27 @@ void eeprom_cfg_init(void)
                              (uint8_t)(eeprom_ctrl_get(&eeprom_wg_com_v2_param.wg_com_v2_ctrl.InpBatyType) & 0x00FFU));
     }
 
-    IICx_Read_Byte(P03_1_ADDR,(uint8_t *)&eeprom_page_read_data,sizeof(eeprom_page_read_data));
+    p03_cal_read_ok = eeprom_boot_read_page(P03_1_ADDR);
     app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_CAL, EEPROM_PAGE_CAL_CURRENT,
-                         0, 0, APP_DBG_RESULT_OK, 0);
-    eeprom_param_copy_cal_from_page(&eeprom_wg_com_v2_param.wg_com_v2_param);
+                         0, 0,
+                         (p03_cal_read_ok != 0U) ? APP_DBG_RESULT_OK : APP_DBG_RESULT_FAIL,
+                         0);
+    if(p03_cal_read_ok != 0U)
+    {
+        eeprom_param_copy_cal_from_page(&eeprom_wg_com_v2_param.wg_com_v2_param);
+    }
+    else
+    {
+        eeprom_current_param_valid = 0U;
+    }
 
-    IICx_Read_Byte(P03_ADDR,(uint8_t *)&eeprom_page_read_data,sizeof(eeprom_page_read_data));
+    p03_user_read_ok = eeprom_boot_read_page(P03_ADDR);
     app_debug_event_push(APP_DBG_EVT_BOOT_LOAD, APP_DBG_AREA_PARAM, EEPROM_PAGE_PARAM_CURRENT,
-                         0, 0, APP_DBG_RESULT_OK, 0);
-    if(!eeprom_page_is_blank((uint8_t *)&eeprom_page_read_data, EEPROM_PARAM_USER_SIZE))
+                         0, 0,
+                         (p03_user_read_ok != 0U) ? APP_DBG_RESULT_OK : APP_DBG_RESULT_FAIL,
+                         0);
+    if((p03_user_read_ok != 0U) &&
+       (!eeprom_page_is_blank((uint8_t *)&eeprom_page_read_data, EEPROM_PARAM_USER_SIZE)))
     {
         eeprom_param_copy_user_from_page(&eeprom_wg_com_v2_param.wg_com_v2_param);
     }
@@ -2649,7 +2717,9 @@ void eeprom_cfg_init(void)
                    (uint8_t *)&wg_com_v2_param,
                    sizeof(wg_com_v2_param));
 
-            memset((uint8_t *)&eeprom_page_read_data, 0xFF, sizeof(eeprom_page_read_data));
+            if(eeprom_boot_read_failed == 0U)
+            {
+                memset((uint8_t *)&eeprom_page_read_data, 0xFF, sizeof(eeprom_page_read_data));
             memcpy((uint8_t *)&eeprom_page_read_data, 
                    (uint8_t *)&eeprom_wg_com_v2_param, 
                    (sizeof(eeprom_wg_com_v2_param.is_writed)+sizeof(eeprom_wg_com_v2_param.wg_com_v2_product_info)));
@@ -2686,8 +2756,9 @@ void eeprom_cfg_init(void)
             eeprom_param_copy_cal_to_page(&eeprom_backup_wg_com_v2_param.wg_com_v2_param);
             (void)eeprom_write_page_verify(P03_BACKUP_1_ADDR);
 
-            eeprom_param_copy_user_to_page(&eeprom_backup_wg_com_v2_param.wg_com_v2_param);
-            (void)eeprom_write_page_verify(P03_BACKUP_ADDR);
+                eeprom_param_copy_user_to_page(&eeprom_backup_wg_com_v2_param.wg_com_v2_param);
+                (void)eeprom_write_page_verify(P03_BACKUP_ADDR);
+            }
     }
     else
     {
@@ -2824,6 +2895,15 @@ static uint8_t eeprom_write_p03_cal_current(void)
 
 static uint8_t eeprom_write_p03_user_current_page(void)
 {
+    if((eeprom_current_param_valid != 0U) &&
+       (memcmp(((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_param) + EEPROM_PARAM_CAL_SIZE,
+               ((uint8_t *)&wg_com_v2_param) + EEPROM_PARAM_CAL_SIZE,
+               EEPROM_PARAM_USER_SIZE) == 0))
+    {
+        return 1U;
+    }
+
+    eeprom_current_param_valid = 0U;
     memcpy(((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_param) + EEPROM_PARAM_CAL_SIZE,
            ((uint8_t *)&wg_com_v2_param) + EEPROM_PARAM_CAL_SIZE,
            EEPROM_PARAM_USER_SIZE);
@@ -3316,40 +3396,3 @@ static uint8_t Restore_Factory_Data(void)
 }
 
 REG_TASK(100, eeprom_cfg_update)
-
-
-void erasure_eeprom_data(void)
-{
-    static uint32_t ErasureDataDelay = 0;
-    static uint8_t  ErasureFlag = 0;
-    if(bsp_get_addrs() == 0)
-    {
-        if(ErasureDataDelay > 10)
-        {
-            ErasureDataDelay = 0;
-            if(ErasureFlag == 0)
-            {
-                ErasureFlag = 1;
-                memset((uint8_t *)&eeprom_page_read_data, 0xFF, sizeof(eeprom_page_read_data));
-                for(uint32_t i = 0;i < EE_24CXX_CAPACITY;)
-                {
-                    (void)eeprom_write_page_verify((uint16_t)i);
-                    i += EE_24CXX_PAGE_SIZE;
-                }
-            }
-        }
-        else
-        {
-            ++ErasureDataDelay;
-        }
-    }
-    else
-    {
-        ErasureFlag = 0;
-        ErasureDataDelay = 0;
-    }
-}
-
-REG_TASK(100, erasure_eeprom_data)
-
-

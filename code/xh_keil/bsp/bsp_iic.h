@@ -63,7 +63,7 @@ typedef struct {
 
 void bsp_iic_init(void);
 void IICx_Write_Byte(uint32_t Address,uint8_t* ndata,uint32_t size);
-void IICx_Read_Byte(uint32_t Address,uint8_t* ndata,uint32_t size);
+int32_t IICx_Read_Byte(uint32_t Address,uint8_t* ndata,uint32_t size);
 void bsp_iic_deinit(void);
 #endif
 
