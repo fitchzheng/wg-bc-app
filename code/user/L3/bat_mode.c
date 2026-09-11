@@ -6,10 +6,10 @@
 #include "rvc_message_handler.h"
 #include "eeprom_cfg.h"
 
-#define BAT_MPPT_CURR_DEFAULT 80.00f
-#define BAT_MPPT_CURR_MAX     85.00f
-#define BAT_MPPT_POWER_DEFAULT 2000U
-#define BAT_MPPT_POWER_MAX     2500U
+#define BAT_MPPT_CURR_DEFAULT BC_MPPT_CURR_DEFAULT
+#define BAT_MPPT_CURR_MAX     BC_MPPT_CURR_MAX
+#define BAT_MPPT_POWER_DEFAULT BC_MPPT_POWER_DEFAULT
+#define BAT_MPPT_POWER_MAX     BC_MPPT_POWER_MAX
 
 static uint32_t FloatChargingDelay = 0;
 static uint32_t PrechargeDelay = 0;

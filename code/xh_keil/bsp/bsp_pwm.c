@@ -2,6 +2,7 @@
 #include "bsp_pwm.h"
 #include "section.h"
 #include "app_features.h"
+#include "product_config.h"
 uint32_t timer_pwma_chctl2;
 uint32_t timer_pwmb_chctl2;
 
@@ -56,10 +57,13 @@ static void bsp_pwm_init_adc_sample_event_port_probe(void)
 // pwm输出端口使能
 void hrpwm_port_init(void)
 {
+#if (BC_PRODUCT_MODEL == 1200)
+    /* PC6-PC9 remain LED/MOS GPIO on the 1500M board. */
     GPIO_SetFunc(GPIO_PORT_C, GPIO_PIN_06, GPIO_FUNC_14);
     GPIO_SetFunc(GPIO_PORT_C, GPIO_PIN_07, GPIO_FUNC_14);
     GPIO_SetFunc(GPIO_PORT_C, GPIO_PIN_08, GPIO_FUNC_14);
     GPIO_SetFunc(GPIO_PORT_C, GPIO_PIN_09, GPIO_FUNC_14);
+#endif
     GPIO_HrpwmPinCmd(HRPWM_HA1_PORT, ENABLE);
     GPIO_HrpwmPinCmd(HRPWM_LA1_PORT, ENABLE);
     GPIO_HrpwmPinCmd(HRPWM_LA2_PORT, ENABLE);
@@ -68,8 +72,10 @@ void hrpwm_port_init(void)
     GPIO_HrpwmPinCmd(HRPWM_LB1_PORT, ENABLE);
     GPIO_HrpwmPinCmd(HRPWM_HB2_PORT, ENABLE);
     GPIO_HrpwmPinCmd(HRPWM_LB2_PORT, ENABLE);
+#if (BC_PRODUCT_MODEL == 1200)
     GPIO_HrpwmPinCmd(HRPWM_PC8_PORT, ENABLE);
     GPIO_HrpwmPinCmd(HRPWM_PC9_PORT, ENABLE);
+#endif
 }
 
 uint32_t RAMFUNC HRPWM_GetPeriodValue_Buff(const CM_HRPWM_TypeDef *HRPWMx)

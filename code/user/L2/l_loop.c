@@ -3,16 +3,17 @@
 #include "pid.h"
 #include "my_math.h"
 #include "section.h"
+#include "product_config.h"
 
-#define L_LOOP_SIN_70       (0.939692621f)
-#define L_LOOP_TAN_70       (2.747477419f)
+#define L_LOOP_SIN       BC_L_LOOP_SIN
+#define L_LOOP_TAN       BC_L_LOOP_TAN
 
 void l_loop_init(l_loop_t *str)
 {
     pid_reset(&str->inter.pid);
     str->cfg.w_cut = 2.0f * M_PI * str->cfg.freq_cut;
-    str->inter.pid.cfg.kp = L_LOOP_SIN_70 * str->cfg.w_cut * str->cfg.l_val;
-    str->inter.pid.cfg.ki = str->cfg.w_cut * str->inter.pid.cfg.kp / L_LOOP_TAN_70 / str->cfg.freq_ctrl;
+    str->inter.pid.cfg.kp = L_LOOP_SIN * str->cfg.w_cut * str->cfg.l_val;
+    str->inter.pid.cfg.ki = str->cfg.w_cut * str->inter.pid.cfg.kp / L_LOOP_TAN / str->cfg.freq_ctrl;
     str->inter.pid.cfg.ki_inv = 1.0f / str->inter.pid.cfg.ki;
     str->inter.pid.cfg.i_err_lmt_max = str->cfg.lmt * str->inter.pid.cfg.ki_inv;
     str->inter.pid.cfg.i_err_lmt_min = -str->cfg.lmt * str->inter.pid.cfg.ki_inv;

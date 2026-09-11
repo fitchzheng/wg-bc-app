@@ -1,8 +1,10 @@
 #include "bsp_gpio.h"  
 
 const bsp_gpio_parm_t bsp_gpio_parm_table[] = {
+#if (BC_HAS_CHG_DSG == 1)
     GPIO_REG_PARM(PIN_CHG,         GPIO_PORT_C, 14, OUT_PP,         0),
     GPIO_REG_PARM(PIN_DSG,         GPIO_PORT_C, 15, OUT_PP,         0),
+#endif
     GPIO_REG_PARM(PIN_TEMP3,       GPIO_PORT_C, 00, DEFAULT_IPD,    0),
     GPIO_REG_PARM(PIN_ACCVS,       GPIO_PORT_C, 01, DEFAULT_IPD,    0),
     GPIO_REG_PARM(PIN_ADDRS,       GPIO_PORT_C, 02, IPD,            0),
@@ -23,10 +25,12 @@ const bsp_gpio_parm_t bsp_gpio_parm_table[] = {
     GPIO_REG_PARM(PIN_BUCK_PWML_A, GPIO_PORT_B, 13, DEFAULT_OUT_PP, 0),
     GPIO_REG_PARM(PIN_BOOST_PWML_A,GPIO_PORT_B, 14, DEFAULT_OUT_PP, 0),
     GPIO_REG_PARM(PIN_BOOST_PWMH_A,GPIO_PORT_B, 15, DEFAULT_OUT_PP, 0),
-//    GPIO_REG_PARM(PIN_LED2,        GPIO_PORT_C, 06, OUT_PP,         1),
-//    GPIO_REG_PARM(PIN_LED3,        GPIO_PORT_C, 07, OUT_PP,         1),
-    GPIO_REG_PARM(PIN_LG,          GPIO_PORT_C, 13, OUT_PP,         0),
-    GPIO_REG_PARM(PIN_LR,          GPIO_PORT_F, 02, OUT_PP,         0),
+#if (BC_HAS_LED2_LED3 == 1)
+    GPIO_REG_PARM(PIN_LED2,        GPIO_PORT_C, 06, OUT_PP,         1),
+    GPIO_REG_PARM(PIN_LED3,        GPIO_PORT_C, 07, OUT_PP,         1),
+#endif
+    GPIO_REG_PARM(PIN_LG,          BC_LG_PORT, BC_LG_PIN, OUT_PP,   0),
+    GPIO_REG_PARM(PIN_LR,          BC_LR_PORT, BC_LR_PIN, OUT_PP,   0),
     GPIO_REG_PARM(PIN_BOOST_PWMH_B,GPIO_PORT_A, 08, DEFAULT_OUT_PP, 0),
     GPIO_REG_PARM(PIN_BOOST_PWML_B,GPIO_PORT_A, 09, DEFAULT_OUT_PP, 0),
     GPIO_REG_PARM(PIN_BUCK_PWMH_B, GPIO_PORT_A, 10, DEFAULT_OUT_PP, 0),

@@ -3,6 +3,7 @@
 
 #include "hc32_ll.h"
 #include "hc32_ll_gpio.h"
+#include "product_config.h"
 
 #define GPIO_MODE_OUT_PP            0
 #define GPIO_MODE_IPD               1
@@ -13,7 +14,9 @@
 
 
 /* Keep only the fields used by GPIO initialization and runtime access. */
-#define GPIO_REG_PARM(_unused_name, _gpx, _pin, _mode, _def_lv) { \
+#define GPIO_REG_PARM(_name, _gpx, _pin, _mode, _def_lv) \
+    GPIO_REG_PARM_IMPL(_name, _gpx, _pin, _mode, _def_lv)
+#define GPIO_REG_PARM_IMPL(_unused_name, _gpx, _pin, _mode, _def_lv) { \
     .gpio_periph = (uint8_t)(_gpx),                            \
     .mode = (uint8_t)GPIO_MODE_##_mode,                        \
     .pin = (uint16_t)GPIO_PIN_##_pin,                          \
@@ -22,8 +25,10 @@
 
 typedef enum
 {
+#if (BC_HAS_CHG_DSG == 1)
   PIN_CHG,
   PIN_DSG,
+#endif
   PIN_TEMP3,
   PIN_ACCVS,
   PIN_ADDRS,
@@ -44,6 +49,10 @@ typedef enum
   PIN_BUCK_PWML_A,
   PIN_BOOST_PWML_A,
   PIN_BOOST_PWMH_A,
+#if (BC_HAS_LED2_LED3 == 1)
+  PIN_LED2,
+  PIN_LED3,
+#endif
   PIN_LG,
   PIN_LR,
   PIN_BOOST_PWMH_B,

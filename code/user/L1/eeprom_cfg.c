@@ -1,3 +1,4 @@
+#include "product_config.h"
 #include "eeprom_cfg.h"
 #include "section.h"
 #include "wg_com_v2.h"
@@ -41,12 +42,12 @@ static uint8_t eeprom_boot_read_failed = 0U;
 #define EEPROM_MPPT_RETURN_VERSION_OLD  4U
 #define EEPROM_MPPT_RETURN_VERSION_OLDER 3U
 #define EEPROM_MPPT_TIME_DEFAULT        5U
-#define EEPROM_MPPT_CURR_DEFAULT       80.00f
-#define EEPROM_MPPT_CURR_MAX           85.00f
-#define EEPROM_MPPT_POWER_DEFAULT      2000U
-#define EEPROM_MPPT_POWER_MAX          2500U
-#define EEPROM_MPPT_CURR_DEFAULT_RAW   8000U
-#define EEPROM_MPPT_CURR_MAX_RAW       8500U
+#define EEPROM_MPPT_CURR_DEFAULT       BC_MPPT_CURR_DEFAULT
+#define EEPROM_MPPT_CURR_MAX           BC_MPPT_CURR_MAX
+#define EEPROM_MPPT_POWER_DEFAULT      BC_MPPT_POWER_DEFAULT
+#define EEPROM_MPPT_POWER_MAX          BC_MPPT_POWER_MAX
+#define EEPROM_MPPT_CURR_DEFAULT_RAW   BC_MPPT_CURR_DEFAULT_RAW
+#define EEPROM_MPPT_CURR_MAX_RAW       BC_MPPT_CURR_MAX_RAW
 #define EEPROM_FACTORY_FLASH_PAGE          (FLASH_LOGICAL_PAGE_COUNT - 1U)
 #define EEPROM_FACTORY_FLASH_MAGIC         0x42434647UL
 #define EEPROM_FACTORY_FLASH_VERSION       1UL
@@ -1597,7 +1598,7 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
     WG_COM_V2_SET_DATA_UINT((('W'<<8)+'G'), wg_com_v2_product_info.ProductName[0]);
     WG_COM_V2_SET_DATA_UINT((('-'<<8)+'B'), wg_com_v2_product_info.ProductName[1]);
     WG_COM_V2_SET_DATA_UINT((('C'<<8)+'1'), wg_com_v2_product_info.ProductName[2]);
-    WG_COM_V2_SET_DATA_UINT((('2'<<8)+'0'), wg_com_v2_product_info.ProductName[3]);
+    WG_COM_V2_SET_DATA_UINT(((BC_PRODUCT_NAME_DIGIT<<8)+'0'), wg_com_v2_product_info.ProductName[3]);
     WG_COM_V2_SET_DATA_UINT((('0'<<8)+'M'), wg_com_v2_product_info.ProductName[4]);
     for(uint8_t i = 5; i < 10; i++)
     {
@@ -1658,7 +1659,7 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
     }
     WG_COM_V2_SET_DATA_UINT(12.0f, wg_com_v2_param.SetInpVolt);
     WG_COM_V2_SET_DATA_UINT(125.0f, wg_com_v2_param.SetInpCurr);
-    WG_COM_V2_SET_DATA_UINT(1300.0f, wg_com_v2_param.SetInpCurrPower);
+    WG_COM_V2_SET_DATA_UINT(BC_FACTORY_INP_POWER_DEFAULT, wg_com_v2_param.SetInpCurrPower);
     WG_COM_V2_SET_DATA_UINT(12.0f, wg_com_v2_param.SetOutVolt);
     WG_COM_V2_SET_DATA_UINT(125.0f, wg_com_v2_param.SetOutCurr);
     WG_COM_V2_SET_DATA_UINT(1500.0f, wg_com_v2_param.SetOutCurrPower);
@@ -3019,7 +3020,7 @@ void eeprom_cfg_init(void)
             WG_COM_V2_SET_DATA_UINT((('W'<<8)+'G'),wg_com_v2_product_info.ProductName[0]);
             WG_COM_V2_SET_DATA_UINT((('-'<<8)+'B'),wg_com_v2_product_info.ProductName[1]);
             WG_COM_V2_SET_DATA_UINT((('C'<<8)+'1'),wg_com_v2_product_info.ProductName[2]);
-            WG_COM_V2_SET_DATA_UINT((('2'<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
+            WG_COM_V2_SET_DATA_UINT(((BC_PRODUCT_NAME_DIGIT<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
             WG_COM_V2_SET_DATA_UINT((('0'<<8)+'M'),wg_com_v2_product_info.ProductName[4]);
             WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[5]);
             WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[6]);
@@ -3095,7 +3096,7 @@ void eeprom_cfg_init(void)
             }
             WG_COM_V2_SET_DATA_UINT(12.0f, wg_com_v2_param.SetInpVolt);
             WG_COM_V2_SET_DATA_UINT(125.0f, wg_com_v2_param.SetInpCurr);
-            WG_COM_V2_SET_DATA_UINT(1300.0f, wg_com_v2_param.SetInpCurrPower);
+            WG_COM_V2_SET_DATA_UINT(BC_FACTORY_INP_POWER_DEFAULT, wg_com_v2_param.SetInpCurrPower);
             WG_COM_V2_SET_DATA_UINT(12.0f, wg_com_v2_param.SetOutVolt);
             WG_COM_V2_SET_DATA_UINT(125.0f, wg_com_v2_param.SetOutCurr);
             WG_COM_V2_SET_DATA_UINT(1500.0f, wg_com_v2_param.SetOutCurrPower);

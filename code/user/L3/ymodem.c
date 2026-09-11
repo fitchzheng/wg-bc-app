@@ -1,3 +1,4 @@
+#include "product_config.h"
 // ========================= ymodem.c =========================
 #include "ymodem.h"
 #include <string.h>
@@ -221,7 +222,7 @@ static uint32_t ymodem_swap_endian_u32(uint32_t in)
 
 uint8_t ymodem_request_can_ota(uint32_t image_size, uint32_t image_crc32)
 {
-    const char product[] = "WG-BC1200M";
+    const char product[] = BC_PRODUCT_NAME;
     iap_meta_t meta;
     uint16_t crc_data;
 

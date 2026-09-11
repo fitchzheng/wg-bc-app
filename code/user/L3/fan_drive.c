@@ -1,4 +1,7 @@
 #include "fan_drive.h"
+#include "product_config.h"
+
+#if BC_HAS_FAN
 #include "section.h"
 #include "get_com_data.h"
 #include "hc32_ll_tmr6.h"
@@ -121,5 +124,6 @@ void fan_drive_run(void)
 }
 
 REG_TASK(100, fan_drive_run)
+#endif /* BC_HAS_FAN */
 
 

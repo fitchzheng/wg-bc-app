@@ -33,22 +33,30 @@ void gpio_set_led1_green(uint8_t val)
 
 void gpio_set_led2_red(uint8_t val)
 {
-    //bsp_gpio_set_bit(PIN_LED2, val);
+#if (BC_HAS_LED2_LED3 == 1)
+    bsp_gpio_set_bit(PIN_LED2, val);
+#endif
 }
 
 void gpio_set_led3_green(uint8_t val)
 {
-    //bsp_gpio_set_bit(PIN_LED3, val);
+#if (BC_HAS_LED2_LED3 == 1)
+    bsp_gpio_set_bit(PIN_LED3, val);
+#endif
 }
 
 void gpio_set_chg(uint8_t val)
 {
+#if (BC_HAS_CHG_DSG == 1)
     bsp_gpio_set_bit(PIN_CHG, val);
+#endif
 }
 
 void gpio_set_dsg(uint8_t val)
 {
+#if (BC_HAS_CHG_DSG == 1)
     bsp_gpio_set_bit(PIN_DSG, val);
+#endif
 }
 
 uint8_t gpio_get_pg(void)

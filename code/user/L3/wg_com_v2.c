@@ -1,3 +1,4 @@
+#include "product_config.h"
 #include "wg_com_v2.h"
 #include "bsp_usart.h"
 #include "section.h"
@@ -235,11 +236,11 @@ static const wg_com_v2_data_lmt_map_t lmt_map[] = {
     {&wg_com_v2_param.VoltCompensationBK, 1100, 900},
     {&wg_com_v2_param.VoltCompensationBB, 1300, 700},
     {&wg_com_v2_param.SetInpVolt, 6000, 1000},
-    {&wg_com_v2_param.SetInpCurr, 8500, 100},
-    {&wg_com_v2_param.SetInpCurrPower, 1200, 50},
+    {&wg_com_v2_param.SetInpCurr, BC_PARAM_CURR_MAX_RAW, 100},
+    {&wg_com_v2_param.SetInpCurrPower, BC_PARAM_POWER_MAX, 50},
     {&wg_com_v2_param.SetOutVolt, 6000, 1000},
-    {&wg_com_v2_param.SetOutCurr, 8500, 100},
-    {&wg_com_v2_param.SetOutCurrPower, 1200, 50},
+    {&wg_com_v2_param.SetOutCurr, BC_PARAM_CURR_MAX_RAW, 100},
+    {&wg_com_v2_param.SetOutCurrPower, BC_PARAM_POWER_MAX, 50},
     {&wg_com_v2_param.SetInpUvlo, 6100, 1000},
     {&wg_com_v2_param.SetInpUvloRecover, 6200, 1100},
     {&wg_com_v2_param.SetInpOVP, 6200, 1100},
@@ -250,10 +251,10 @@ static const wg_com_v2_data_lmt_map_t lmt_map[] = {
     {&wg_com_v2_param.SetOutOVPRecover, 6100, 1000},
     {&wg_com_v2_param.SetInsideTemp, 130, 50},
     {&wg_com_v2_param.SetOutsideTemp,130, 50},
-    {&wg_com_v2_param.SetInpChargLedCurr, 8500, 100},
-    {&wg_com_v2_param.SetInpFullLedCurr,  8500, 100},
-    {&wg_com_v2_param.SetOutChargLedCurr, 8500, 100},
-    {&wg_com_v2_param.SetOutFullLedCurr,  8500, 100},
+    {&wg_com_v2_param.SetInpChargLedCurr, BC_PARAM_CURR_MAX_RAW, 100},
+    {&wg_com_v2_param.SetInpFullLedCurr,  BC_PARAM_CURR_MAX_RAW, 100},
+    {&wg_com_v2_param.SetOutChargLedCurr, BC_PARAM_CURR_MAX_RAW, 100},
+    {&wg_com_v2_param.SetOutFullLedCurr,  BC_PARAM_CURR_MAX_RAW, 100},
     {&wg_com_v2_param.AuotForwardOpenVoltA, 6000, 100},
     {&wg_com_v2_param.AuotForwardVeerVoltA, 6000, 100},
     {&wg_com_v2_param.AuotForwardShutVoltA, 6000, 100},
@@ -287,8 +288,8 @@ const wg_com_v2_data_lmt_map_t *get_lmt_for_addr(void *p)
 }
 
 #define STANDARD_MODE_A_POWER_MAX 1500U
-#define MPPT_MODE_CURR_MAX_RAW 8500U
-#define MPPT_MODE_POWER_MAX 2500U
+#define MPPT_MODE_CURR_MAX_RAW BC_MPPT_CURR_MAX_RAW
+#define MPPT_MODE_POWER_MAX BC_MPPT_POWER_MAX
 #define FAST_CHARGE_48V_CURR_MAX_RAW 6000U
 #define FAST_CHARGE_48V_POWER_MAX 3500U
 

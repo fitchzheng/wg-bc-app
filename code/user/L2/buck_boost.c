@@ -8,6 +8,7 @@
 #include "section.h"
 #include "pid.h"
 #include "parallel_mode.h"
+#include "product_config.h"
 
 #define BUCK_BOOST_SIN_60       (0.866025404f)
 #define BUCK_BOOST_TAN_60       (1.732050808f)
@@ -78,14 +79,14 @@ void buck_boost_init(buck_boost_t *str)
     {
         str->inter.is_ccm[i] = 1;
         str->inter.l_loop[i].cfg.l_val = str->cfg.l_val[i];
-        str->inter.l_loop[i].cfg.freq_cut = 2500.0f;
+        str->inter.l_loop[i].cfg.freq_cut = BC_L_LOOP_CUTOFF_HZ;
         str->inter.l_loop[i].cfg.lmt = 100.0f;
         str->inter.l_loop[i].cfg.freq_ctrl = str->cfg.ctrl_freq;
         l_loop_init(&str->inter.l_loop[i]);
     }
     str->inter.volt_loop.cfg.c_val = str->cfg.c_val;
     str->inter.volt_loop.cfg.freq_ctrl = str->cfg.ctrl_freq;
-    str->inter.volt_loop.cfg.freq_cut = 250.0f;
+    str->inter.volt_loop.cfg.freq_cut = BC_V_LOOP_CUTOFF_HZ;
     str->inter.volt_loop.cfg.lmt = 100.0f;
     volt_loop_init(&str->inter.volt_loop);
 

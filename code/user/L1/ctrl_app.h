@@ -4,9 +4,10 @@
 #include "stdint.h"
 
 #include "my_math.h"
+#include "product_config.h"
 
-#define L_VAL 5.8e-6f//4.7e-6f
-#define V_CAP 4 * 680e-6f
+#define L_VAL BC_CTRL_INDUCTANCE_H//4.7e-6f
+#define V_CAP BC_CTRL_CAPACITANCE_F
 
 typedef enum
 {

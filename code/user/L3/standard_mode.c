@@ -8,7 +8,7 @@ standard_charge_status_t standard_charge_status;
 static uint8_t standard_profile_initialized = 0;
 static uint16_t standard_last_out_sys = eSTANDARD_SYS_VOLT_MAX;
 
-#define STANDARD_MODE_A_POWER_DEFAULT     1300U
+#define STANDARD_MODE_A_POWER_DEFAULT     BC_STANDARD_A_POWER_DEFAULT
 #define STANDARD_MODE_A_POWER_OLD_DEFAULT 1200U
 #define STANDARD_MODE_A_POWER_FACTORY_DEFAULT 1500U
 

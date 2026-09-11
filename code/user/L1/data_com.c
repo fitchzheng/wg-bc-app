@@ -12,6 +12,7 @@
 #include "fault.h"
 #include "temp_derate.h"
 #include "get_com_data.h"
+#include "product_config.h"
 filter_show_data_t filter_show_data_value;
 static float rvs12_lmt = 0.0f;
 static float ihv_lmt = 0.0f;
@@ -256,7 +257,7 @@ void data_com_init(void)
     WG_COM_V2_SET_DATA_UINT((('W'<<8)+'G'),wg_com_v2_product_info.ProductName[0]);
     WG_COM_V2_SET_DATA_UINT((('-'<<8)+'B'),wg_com_v2_product_info.ProductName[1]);
     WG_COM_V2_SET_DATA_UINT((('C'<<8)+'1'),wg_com_v2_product_info.ProductName[2]);
-    WG_COM_V2_SET_DATA_UINT((('2'<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
+    WG_COM_V2_SET_DATA_UINT(((BC_PRODUCT_NAME_DIGIT<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
     WG_COM_V2_SET_DATA_UINT((('0'<<8)+'M'),wg_com_v2_product_info.ProductName[4]);
     WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[5]);
     WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[6]);
@@ -294,7 +295,7 @@ void data_com_read_mode(void)
     WG_COM_V2_SET_DATA_UINT((('W'<<8)+'G'),wg_com_v2_product_info.ProductName[0]);
     WG_COM_V2_SET_DATA_UINT((('-'<<8)+'B'),wg_com_v2_product_info.ProductName[1]);
     WG_COM_V2_SET_DATA_UINT((('C'<<8)+'1'),wg_com_v2_product_info.ProductName[2]);
-    WG_COM_V2_SET_DATA_UINT((('2'<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
+    WG_COM_V2_SET_DATA_UINT(((BC_PRODUCT_NAME_DIGIT<<8)+'0'),wg_com_v2_product_info.ProductName[3]);
     WG_COM_V2_SET_DATA_UINT((('0'<<8)+'M'),wg_com_v2_product_info.ProductName[4]);
     WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[5]);
     WG_COM_V2_SET_DATA_UINT(((' '<<8)+' '),wg_com_v2_product_info.ProductName[6]);
