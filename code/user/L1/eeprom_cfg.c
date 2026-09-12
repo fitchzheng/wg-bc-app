@@ -1389,7 +1389,7 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
     WG_COM_V2_SET_DATA_UINT(13.00f, wg_com_v2_param.AuotForwardShutVoltA);
     WG_COM_V2_SET_DATA_UINT(12.50f, wg_com_v2_param.AuotReverseOpenVoltB);
     WG_COM_V2_SET_DATA_UINT(12.00f, wg_com_v2_param.AuotReverseShutVoltB);
-    WG_COM_V2_SET_DATA_INT(105.0f, wg_com_v2_param.SetTemp2);
+    WG_COM_V2_SET_DATA_INT(90.0f, wg_com_v2_param.SetTemp2);
 
     return eeprom_factory_restore_current_from_runtime_verified();
 }
@@ -2711,7 +2711,7 @@ void eeprom_cfg_init(void)
             WG_COM_V2_SET_DATA_UINT(13.00f, wg_com_v2_param.AuotForwardShutVoltA);
             WG_COM_V2_SET_DATA_UINT(12.50f, wg_com_v2_param.AuotReverseOpenVoltB);
             WG_COM_V2_SET_DATA_UINT(12.00f, wg_com_v2_param.AuotReverseShutVoltB);
-            WG_COM_V2_SET_DATA_INT(105.0f, wg_com_v2_param.SetTemp2);
+            WG_COM_V2_SET_DATA_INT(90.0f, wg_com_v2_param.SetTemp2);
 
             memcpy((uint8_t *)&eeprom_wg_com_v2_param.wg_com_v2_param,
                    (uint8_t *)&wg_com_v2_param,

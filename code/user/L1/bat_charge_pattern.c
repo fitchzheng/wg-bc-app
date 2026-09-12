@@ -6,6 +6,7 @@
 #include "bsp_gpio.h"
 #include "get_com_data.h"
 #include "eeprom_cfg.h"
+#include "section.h"
 static ADC_CHECK_ADDRS_E check_state = ADDRS_IDLE;
 static uint16_t StateCharge = eFORWARD;
 static uint8_t reverse_timeout_lock = 0U;
@@ -20,6 +21,62 @@ static uint8_t manual_reverse_exit_delay_seconds = 0U;
 static uint8_t manual_last_acc_reverse_request = 0U;
 
 #define MANUAL_REVERSE_EXIT_DELAY_SECONDS 10U
+#define MANUAL_INPUT_CONFIRM_MS 500U
+
+typedef struct
+{
+    uint32_t since;
+    uint8_t state;
+    uint8_t candidate;
+    uint8_t initialized;
+} manual_input_state_t;
+
+static manual_input_state_t manual_acc_input;
+static manual_input_state_t manual_rmt_input;
+
+static uint8_t manual_confirm_input(manual_input_state_t *input, uint8_t raw, uint8_t immediate_high)
+{
+    uint32_t now = SECTION_SYS_TICK;
+
+    /* Keep first-boot detection; qualify subsequent changes using elapsed milliseconds. */
+    if((input->initialized == 0U) || ((immediate_high != 0U) && (raw == 1U)))
+    {
+        input->initialized = 1U;
+        input->state = raw;
+        input->candidate = raw;
+    }
+    else if(raw == input->state)
+    {
+        input->candidate = raw;
+    }
+    else if(raw != input->candidate)
+    {
+        input->candidate = raw;
+        input->since = now;
+    }
+    else if((uint32_t)(now - input->since) >= MANUAL_INPUT_CONFIRM_MS)
+    {
+        input->state = raw;
+    }
+    return input->state;
+}
+
+static uint8_t manual_confirmed_direction(float rmt, float acc)
+{
+    uint8_t rmt_active = manual_confirm_input(&manual_rmt_input, (rmt > RTM_VEER_VOUL) ? 1U : 0U, 1U);
+    uint8_t acc_raw = (acc > ACC_VEER_VOUL) ? 1U : ((acc < ACC_EXIT_VEER_VOUL) ? 2U : 0U);
+    uint8_t acc_state = manual_confirm_input(&manual_acc_input, acc_raw, 0U);
+
+    if(acc_state == 1U)
+    {
+        return eADDRS_FORWARD;
+    }
+    if((acc_state == 2U) && (rmt_active != 0U))
+    {
+        return eADDRS_BACKWARD;
+    }
+    return 0U;
+}
 
 #define DIR_MON_STAGE_INIT        8U
 #define DIR_MON_STAGE_ACC_CHANGE  9U
@@ -84,7 +141,7 @@ uint8_t bat_charge_acc_reverse_request_active(void)
     float Rmt_Volt = adc_get_rmtvs();
     float Acc_Volt = adc_get_accvs();
 
-    return ((Acc_Volt < ACC_EXIT_VEER_VOUL) && (Rmt_Volt > RTM_VEER_VOUL)) ? 1U : 0U;
+    return (manual_confirmed_direction(Rmt_Volt, Acc_Volt) == eADDRS_BACKWARD) ? 1U : 0U;
 }
 
 static uint8_t bat_charge_get_acc_direction_request(void)
@@ -92,15 +149,7 @@ static uint8_t bat_charge_get_acc_direction_request(void)
     float Rmt_Volt = adc_get_rmtvs();
     float Acc_Volt = adc_get_accvs();
 
-    if(Acc_Volt > ACC_VEER_VOUL)
-    {
-        return eADDRS_FORWARD;
-    }
-    if((Acc_Volt < ACC_EXIT_VEER_VOUL) && (Rmt_Volt > RTM_VEER_VOUL))
-    {
-        return eADDRS_BACKWARD;
-    }
-    return 0U;
+    return manual_confirmed_direction(Rmt_Volt, Acc_Volt);
 }
 
 uint8_t bat_charge_consume_acc_reverse_enter_event(void)
