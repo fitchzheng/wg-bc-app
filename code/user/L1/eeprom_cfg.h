@@ -168,6 +168,8 @@ enum {
 };
 
 extern uint8_t Save_Backups_Data(void);
+extern uint8_t eeprom_clear_settings_to_app_defaults(void);
+extern uint8_t eeprom_clear_calibration_to_app_defaults(void);
 extern uint8_t eeprom_apply_battery_mode_profiles(void);
 extern uint8_t eeprom_autosys_runtime_update(void);
 extern uint8_t eeprom_save_battery_mode_profiles(void);

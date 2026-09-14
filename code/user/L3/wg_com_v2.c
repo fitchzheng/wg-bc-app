@@ -620,6 +620,22 @@ static uint8_t unified_read(uint16_t addr, uint16_t count, uint8_t *data)
 
 static uint8_t unified_write(uint16_t addr, uint16_t count, const uint8_t *data)
 {
+    if((addr == (WG_COM_V2_CTRL_ADDR + 0x10U)) && (count == 2U))
+    {
+        if((data == NULL) || (get_uint16((uint8_t *)&data[0]) != 0xC1EAU))
+        {
+            return 0;
+        }
+        if(get_uint16((uint8_t *)&data[2]) == 1U)
+        {
+            return eeprom_clear_settings_to_app_defaults();
+        }
+        if(get_uint16((uint8_t *)&data[2]) == 2U)
+        {
+            return eeprom_clear_calibration_to_app_defaults();
+        }
+        return 0;
+    }
     const addr_region_t *region = find_addr_region(addr, count);
     if (region == NULL)
         return 0;

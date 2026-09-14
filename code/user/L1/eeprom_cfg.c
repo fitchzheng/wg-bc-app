@@ -359,7 +359,13 @@ static uint8_t eeprom_ctrl_is_valid(const wg_com_v2_ctrl_t *ctrl)
     if(eeprom_ctrl_get(&ctrl->PowerOnOff) > 1U) return 0;
     if(eeprom_ctrl_get(&ctrl->SetPowerMode) >= eSET_MODE_MAX) return 0;
     if(eeprom_ctrl_get(&ctrl->SetChargMode) >= eSET_CHARG_MAX) return 0;
-    if(!eeprom_bat_type_is_valid(eeprom_ctrl_get(&ctrl->InpBatyType))) return 0;
+    /* AutoSys awaiting A-side identification is not corrupt control data. */
+    if((eeprom_bat_type_is_valid(eeprom_ctrl_get(&ctrl->InpBatyType)) == 0U) &&
+       !((eeprom_ctrl_get(&ctrl->SetPowerMode) == eSET_BAT_MODE) &&
+         (eeprom_ctrl_get(&ctrl->InpBatyType) == ((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX))))
+    {
+        return 0;
+    }
     if(!eeprom_bat_type_is_valid(eeprom_ctrl_get(&ctrl->OutBatyType))) return 0;
     if(eeprom_ctrl_get(&ctrl->ZeroCurrCalibration) > 1U) return 0;
     if(eeprom_ctrl_get(&ctrl->ResetFactoryData) > 1U) return 0;
@@ -373,10 +379,10 @@ static void eeprom_ctrl_fill_safe_default(void)
 {
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.FactoryReset);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.PowerOnOff);
-    WG_COM_V2_SET_DATA_UINT(eSET_CUSTOM_MODE, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetPowerMode);
+    WG_COM_V2_SET_DATA_UINT(eSET_BAT_MODE, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetPowerMode);
     WG_COM_V2_SET_DATA_UINT(eSET_FORWARD, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetChargMode);
-    WG_COM_V2_SET_DATA_UINT(((eBAT_DCDC << 8) | eSYS_10_60V), eeprom_wg_com_v2_param.wg_com_v2_ctrl.InpBatyType);
-    WG_COM_V2_SET_DATA_UINT(((eBAT_DCDC << 8) | eSYS_10_60V), eeprom_wg_com_v2_param.wg_com_v2_ctrl.OutBatyType);
+    WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, eeprom_wg_com_v2_param.wg_com_v2_ctrl.InpBatyType);
+    WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, eeprom_wg_com_v2_param.wg_com_v2_ctrl.OutBatyType);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeA);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeB);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetOnCurrStartTimeA);
@@ -1281,7 +1287,7 @@ static uint8_t eeprom_factory_restore_internal_to_runtime(void)
     return 1;
 }
 
-static uint8_t eeprom_factory_restore_app_defaults_verified(void)
+static void eeprom_fill_app_defaults(void)
 {
     eeprom_wg_com_v2_param.is_writed = EEROM_INIT_DATA;
     WG_COM_V2_SET_DATA_UINT((('V'<<8)+'1'), wg_com_v2_product_info.ProtocolVersion[0]);
@@ -1391,6 +1397,11 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
     WG_COM_V2_SET_DATA_UINT(12.00f, wg_com_v2_param.AuotReverseShutVoltB);
     WG_COM_V2_SET_DATA_INT(90.0f, wg_com_v2_param.SetTemp2);
 
+}
+
+static uint8_t eeprom_factory_restore_app_defaults_verified(void)
+{
+    eeprom_fill_app_defaults();
     return eeprom_factory_restore_current_from_runtime_verified();
 }
 
@@ -2932,6 +2943,70 @@ static uint8_t eeprom_write_p03_user_current(void)
         return 0;
     }
     return eeprom_write_p03_user_current_page();
+}
+
+uint8_t eeprom_clear_calibration_to_app_defaults(void)
+{
+    if(eeprom_boot_read_failed != 0U)
+    {
+        return 0;
+    }
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.InpVoltCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.InpVoltCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.InpCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.InpCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.InpShowVoltCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.InpShowVoltCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.InpShowCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.InpShowCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.OutVoltCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.OutVoltCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.OutCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.OutCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.OutShowVoltCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.OutShowVoltCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.OutShowCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.OutShowCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.AOutShowCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.AOutShowCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.BOutShowCurrCalibrK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.BOutShowCurrCalibrB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.VoltCompensationAK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.VoltCompensationAB);
+    WG_COM_V2_SET_DATA_UINT(1.0f, wg_com_v2_param.VoltCompensationBK);
+    WG_COM_V2_SET_DATA_UINT(0.0f, wg_com_v2_param.VoltCompensationBB);
+    return eeprom_write_p03_cal_current();
+}
+
+uint8_t eeprom_clear_settings_to_app_defaults(void)
+{
+    wg_com_v2_product_info_t saved_product_info;
+    uint8_t saved_calibration[EEPROM_PARAM_CAL_SIZE];
+
+    if(eeprom_boot_read_failed != 0U)
+    {
+        return 0;
+    }
+    memcpy(&saved_product_info, &wg_com_v2_product_info, sizeof(saved_product_info));
+    memcpy(saved_calibration, &wg_com_v2_param, sizeof(saved_calibration));
+    eeprom_fill_app_defaults();
+    /* Restore preserved RAM before any EEPROM write; never erase calibration here. */
+    memcpy(&wg_com_v2_product_info, &saved_product_info, sizeof(saved_product_info));
+    memcpy(&wg_com_v2_param, saved_calibration, sizeof(saved_calibration));
+    eeprom_note_battery_profile_reload_pending();
+
+    if(eeprom_reset_battery_profile_pages_to_app_defaults(EEPROM_FACTORY_RESTORE_STEP_PROFILE_RESET) == 0U)
+    {
+        return 0;
+    }
+    (void)eeprom_apply_battery_mode_profiles();
+    WG_COM_V2_SET_DATA_UINT(1, wg_com_v2_ctrl.PowerOnOff);
+    eeprom_factory_restore_sync_runtime();
+    if(eeprom_write_p02_current() == 0U)
+    {
+        return 0;
+    }
+    return eeprom_write_p03_user_current();
 }
 
 static uint8_t eeprom_write_all_current_pages(void)
