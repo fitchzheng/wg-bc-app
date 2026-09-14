@@ -1322,10 +1322,10 @@ static uint8_t eeprom_factory_restore_app_defaults_verified(void)
 
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.FactoryReset);
     WG_COM_V2_SET_DATA_UINT(1, wg_com_v2_ctrl.PowerOnOff);
-    WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetPowerMode);
+    WG_COM_V2_SET_DATA_UINT(eSET_BAT_MODE, wg_com_v2_ctrl.SetPowerMode);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetChargMode);
-    WG_COM_V2_SET_DATA_UINT(0x0407, wg_com_v2_ctrl.InpBatyType);
-    WG_COM_V2_SET_DATA_UINT(0x0400, wg_com_v2_ctrl.OutBatyType);
+    WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, wg_com_v2_ctrl.InpBatyType);
+    WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, wg_com_v2_ctrl.OutBatyType);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeA);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeB);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeA);
@@ -2640,10 +2640,10 @@ void eeprom_cfg_init(void)
 
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.FactoryReset);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.PowerOnOff);
-            WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetPowerMode);
+            WG_COM_V2_SET_DATA_UINT(eSET_BAT_MODE, wg_com_v2_ctrl.SetPowerMode);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetChargMode);
-            WG_COM_V2_SET_DATA_UINT(0x0407, wg_com_v2_ctrl.InpBatyType);
-            WG_COM_V2_SET_DATA_UINT(0x0400, wg_com_v2_ctrl.OutBatyType);
+            WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, wg_com_v2_ctrl.InpBatyType);
+            WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, wg_com_v2_ctrl.OutBatyType);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeA);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeB);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeA);
