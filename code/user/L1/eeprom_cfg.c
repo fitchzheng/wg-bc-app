@@ -383,10 +383,10 @@ static void eeprom_ctrl_fill_safe_default(void)
     WG_COM_V2_SET_DATA_UINT(eSET_FORWARD, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetChargMode);
     WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, eeprom_wg_com_v2_param.wg_com_v2_ctrl.InpBatyType);
     WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, eeprom_wg_com_v2_param.wg_com_v2_ctrl.OutBatyType);
-    WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeA);
-    WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeB);
-    WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetOnCurrStartTimeA);
-    WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetOnCurrStartTimeB);
+    WG_COM_V2_SET_DATA_UINT(3, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeA);
+    WG_COM_V2_SET_DATA_UINT(3, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetBootTimeB);
+    WG_COM_V2_SET_DATA_UINT(3, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetOnCurrStartTimeA);
+    WG_COM_V2_SET_DATA_UINT(3, eeprom_wg_com_v2_param.wg_com_v2_ctrl.SetOnCurrStartTimeB);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.ZeroCurrCalibration);
     WG_COM_V2_SET_DATA_UINT(0, eeprom_wg_com_v2_param.wg_com_v2_ctrl.ResetFactoryData);
     WG_COM_V2_SET_DATA_UINT(eADDRS_FORWARD, eeprom_wg_com_v2_param.wg_com_v2_ctrl.BatModeFR);
@@ -1332,10 +1332,10 @@ static void eeprom_fill_app_defaults(void)
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetChargMode);
     WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, wg_com_v2_ctrl.InpBatyType);
     WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, wg_com_v2_ctrl.OutBatyType);
-    WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeA);
-    WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeB);
-    WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeA);
-    WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+    WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetBootTimeA);
+    WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetBootTimeB);
+    WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetOnCurrStartTimeA);
+    WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetOnCurrStartTimeB);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.ZeroCurrCalibration);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.ResetFactoryData);
     WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.BatModeFR);
@@ -1666,8 +1666,8 @@ static void eeprom_profile_fill_default(eeprom_system_profile_t *profile, uint8_
     profile->AutoOpenVolt = eeprom_float_to_raw(is_a_port ? cfg->OpenVoltA : cfg->OpenVoltB, is_a_port ? (void *)&wg_com_v2_param.AuotForwardOpenVoltA : (void *)&wg_com_v2_param.AuotReverseOpenVoltB);
     profile->AutoVeerVolt = eeprom_float_to_raw(is_a_port ? cfg->VeerVoltA : 0.0f, (void *)&wg_com_v2_param.AuotForwardVeerVoltA);
     profile->AutoCloseVolt = eeprom_float_to_raw(is_a_port ? cfg->CloseVoltA : cfg->CloseVoltB, is_a_port ? (void *)&wg_com_v2_param.AuotForwardShutVoltA : (void *)&wg_com_v2_param.AuotReverseShutVoltB);
-    profile->SetBootTime = 0;
-    profile->SetOnCurrStartTime = 0;
+    profile->SetBootTime = 3;
+    profile->SetOnCurrStartTime = 3;
 }
 
 static uint8_t eeprom_profile_is_legacy_autosys_lfp_default(uint8_t is_a_port,
@@ -2655,10 +2655,10 @@ void eeprom_cfg_init(void)
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetChargMode);
             WG_COM_V2_SET_DATA_UINT((eBAT_AUTOSYS << 8) | eSYS_VOLT_MAX, wg_com_v2_ctrl.InpBatyType);
             WG_COM_V2_SET_DATA_UINT((eBAT_LI_LFP << 8) | eSYS_24V, wg_com_v2_ctrl.OutBatyType);
-            WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeA);
-            WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetBootTimeB);
-            WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeA);
-            WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.SetOnCurrStartTimeB);
+            WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetBootTimeA);
+            WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetBootTimeB);
+            WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetOnCurrStartTimeA);
+            WG_COM_V2_SET_DATA_UINT(3, wg_com_v2_ctrl.SetOnCurrStartTimeB);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.ZeroCurrCalibration);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.ResetFactoryData);
             WG_COM_V2_SET_DATA_UINT(0, wg_com_v2_ctrl.BatModeFR);
