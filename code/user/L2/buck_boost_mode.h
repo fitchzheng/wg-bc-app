@@ -48,5 +48,6 @@ typedef struct
 void buck_boost_mode_init(buck_boost_mode_t *str);
 
 void buck_boost_mode_func(buck_boost_mode_t *str);
+void buck_boost_mode_pair(buck_boost_mode_t phase[2]);
 
 #endif

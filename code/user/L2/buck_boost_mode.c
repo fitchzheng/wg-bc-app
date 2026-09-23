@@ -8,7 +8,7 @@ void buck_boost_mode_init(buck_boost_mode_t *str)
     str->inter.mode = BUCK_BOOST_MODE_BUCK;
 }
 
-void RAMFUNC buck_boost_mode_func(buck_boost_mode_t *str)
+static void RAMFUNC buck_boost_mode_calculate(buck_boost_mode_t *str, uint8_t allow_exit)
 {
     if (str == NULL)
         return;
@@ -65,7 +65,8 @@ void RAMFUNC buck_boost_mode_func(buck_boost_mode_t *str)
                 str->output.buck_duty = BUCK_BOOST_MODE_DUTY_SUM - str->output.boost_duty;
                 str->output.boost_duty = (str->input.v_in * str->output.buck_duty - str->input.v_l) / str->input.v_out;
             }
-            if (str->output.boost_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR)
+            if ((allow_exit != 0U) &&
+                (str->output.boost_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR))
             {
                 str->inter.mode = BUCK_BOOST_MODE_BOOST;
                 str->output.buck_duty = 1.0f;
@@ -82,7 +83,8 @@ void RAMFUNC buck_boost_mode_func(buck_boost_mode_t *str)
                 str->output.boost_duty = BUCK_BOOST_MODE_DUTY_SUM - str->output.buck_duty;
                 str->output.buck_duty = (str->input.v_out * str->output.boost_duty + str->input.v_l) / str->input.v_in;
             }
-            if (str->output.buck_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR)
+            if ((allow_exit != 0U) &&
+                (str->output.buck_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR))
             {
                 str->inter.mode = BUCK_BOOST_MODE_BUCK;
                 str->output.boost_duty = 1.0f;
@@ -118,6 +120,39 @@ void RAMFUNC buck_boost_mode_func(buck_boost_mode_t *str)
         if ((str->output.boost_duty > 0.95f)||(str->input.v_out < 2.5f))
         {
             str->output.boost_up_en = 0;
+        }
+    }
+}
+
+void RAMFUNC buck_boost_mode_func(buck_boost_mode_t *str)
+{
+    buck_boost_mode_calculate(str, 1U);
+}
+
+void RAMFUNC buck_boost_mode_pair(buck_boost_mode_t phase[2])
+{
+    uint32_t i = 0U;
+
+    if (phase == NULL)
+    {
+        return;
+    }
+
+    for (i = 0U; i < 2U; i++)
+    {
+        buck_boost_mode_calculate(&phase[i], 1U);
+    }
+
+    /* Retain BB until both phases agree on the same single-switch mode. */
+    if (phase[0].inter.mode != phase[1].inter.mode)
+    {
+        for (i = 0U; i < 2U; i++)
+        {
+            if (phase[i].inter.mode != BUCK_BOOST_MODE_BUCK_BOOST)
+            {
+                phase[i].inter.mode = BUCK_BOOST_MODE_BUCK_BOOST;
+                buck_boost_mode_calculate(&phase[i], 0U);
+            }
         }
     }
 }

@@ -234,20 +234,27 @@ static void RAMFUNC buck_boost_l_close_loop(buck_boost_t *str, float i_ref, uint
     l_loop_run(&str->inter.l_loop[i]);
 }
 
-static void RAMFUNC buck_boost_set_close_loop_duty(buck_boost_t *str, uint32_t i)
+static void RAMFUNC buck_boost_set_close_loop_duty(buck_boost_t *str)
 {
-    str->inter.bb_mode_duty[i].input.v_in = str->input.v_in;
-    str->inter.bb_mode_duty[i].input.v_out = str->input.v_out;
-    str->inter.bb_mode_duty[i].input.v_l = str->inter.l_loop[i].output.l_volt;
-    buck_boost_mode_func(&str->inter.bb_mode_duty[i]);
+    uint32_t i = 0U;
 
-    str->output.duty[i].buck_duty = str->inter.bb_mode_duty[i].output.buck_duty;
-    str->output.duty[i].boost_duty = str->inter.bb_mode_duty[i].output.boost_duty;
+    for (i = 0U; i < BUCK_BOOST_L_LOOP_NUM; i++)
+    {
+        str->inter.bb_mode_duty[i].input.v_in = str->input.v_in;
+        str->inter.bb_mode_duty[i].input.v_out = str->input.v_out;
+        str->inter.bb_mode_duty[i].input.v_l = str->inter.l_loop[i].output.l_volt;
+    }
+    buck_boost_mode_pair(str->inter.bb_mode_duty);
 
-    str->output.duty[i].buck_dn_en = str->inter.bb_mode_duty[i].output.buck_dn_en;
-    str->output.duty[i].buck_up_en = str->inter.bb_mode_duty[i].output.buck_up_en;
-    str->output.duty[i].boost_dn_en = str->inter.bb_mode_duty[i].output.boost_dn_en;
-    str->output.duty[i].boost_up_en = str->inter.bb_mode_duty[i].output.boost_up_en;
+    for (i = 0U; i < BUCK_BOOST_L_LOOP_NUM; i++)
+    {
+        str->output.duty[i].buck_duty = str->inter.bb_mode_duty[i].output.buck_duty;
+        str->output.duty[i].boost_duty = str->inter.bb_mode_duty[i].output.boost_duty;
+        str->output.duty[i].buck_dn_en = str->inter.bb_mode_duty[i].output.buck_dn_en;
+        str->output.duty[i].buck_up_en = str->inter.bb_mode_duty[i].output.buck_up_en;
+        str->output.duty[i].boost_dn_en = str->inter.bb_mode_duty[i].output.boost_dn_en;
+        str->output.duty[i].boost_up_en = str->inter.bb_mode_duty[i].output.boost_up_en;
+    }
 }
 
 static float RAMFUNC cal_boost_l_curr_ripple(float t_s, float v_in, float v_out, float l)
@@ -616,8 +623,8 @@ void RAMFUNC buck_boost_run(buck_boost_t *str)
 			// gpio_set_db2(0);
 	// gpio_set_db2(1);
             buck_boost_l_close_loop(str, i_ref, i);
-            buck_boost_set_close_loop_duty(str, i);
 		    }
+            buck_boost_set_close_loop_duty(str);
         }
         else
         {
@@ -698,8 +705,8 @@ void RAMFUNC buck_boost_bidirectional(buck_boost_t *str)
     for (uint32_t i = 0; i < BUCK_BOOST_L_LOOP_NUM; i++)
     {
         buck_boost_l_close_loop(str, i_ref, i);
-        buck_boost_set_close_loop_duty(str, i);
     }
+    buck_boost_set_close_loop_duty(str);
 }
 
 // open_loop
