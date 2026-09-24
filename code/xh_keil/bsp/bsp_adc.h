@@ -8,6 +8,9 @@
 #define ADC_ILA_TRIG_EVT EVT_SRC_HRPWM_1_SCMP_A // ADC trigger event for ILA
 #define ADC_ILB_TRIG_EVT EVT_SRC_HRPWM_1_SCMP_B // ADC trigger event for ILB
 
+/* Select current-sampling phase before starting directional control. */
+void bsp_adc_set_reverse_sample_phase(uint8_t reverse);
+
 #define BSP_ADC_ILA_GAIN (66.0f * 2.0f / 4095.0f)
 #define BSP_ADC_ILA_BIAS (-66.0f)
 

@@ -639,6 +639,7 @@ REG_TASK(1, mppt_task)
 
 void ctrl_app_buck_boost_dc_init(CTRL_MODE_E mode)
 {
+    bsp_adc_set_reverse_sample_phase((mode == CTRL_BACKWARD) ? 1U : 0U);
     ctrl_app_init(mode);
     ctrl_mode = mode;
     if (((mode == CTRL_FORWARD) ||

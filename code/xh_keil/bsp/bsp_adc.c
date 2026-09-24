@@ -195,6 +195,22 @@ void bsp_adc_init(void)
     ADC_TriggerCmd(CM_ADC2, ADC_SEQ_A, ENABLE);
 }
 
+/* Called before control starts. Reverse PWM is shifted by half a carrier. */
+void bsp_adc_set_reverse_sample_phase(uint8_t reverse)
+{
+    /* RM 16.5: block hardware restart before forcing ADC conversion to stop. */
+    WRITE_REG16(CM_ADC1->TRGSR, 0U);
+    WRITE_REG16(CM_ADC2->TRGSR, 0U);
+    ADC_Stop(CM_ADC1);
+    ADC_Stop(CM_ADC2);
+    AOS_SetTriggerEventSrc(AOS_ADC1_0, (reverse != 0U) ? ADC_ILB_TRIG_EVT : ADC_ILA_TRIG_EVT);
+    AOS_SetTriggerEventSrc(AOS_ADC2_0, (reverse != 0U) ? ADC_ILA_TRIG_EVT : ADC_ILB_TRIG_EVT);
+    ADC_TriggerConfig(CM_ADC1, ADC_SEQ_A, ADC_HARDTRIG_EVT0);
+    ADC_TriggerConfig(CM_ADC2, ADC_SEQ_A, ADC_HARDTRIG_EVT0);
+    ADC_TriggerCmd(CM_ADC1, ADC_SEQ_A, ENABLE);
+    ADC_TriggerCmd(CM_ADC2, ADC_SEQ_A, ENABLE);
+}
+
 //adc ≥ı ºªØ
 void bsp_adc_init_pwc(void)
 {

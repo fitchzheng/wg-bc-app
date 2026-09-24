@@ -62,8 +62,10 @@ static void RAMFUNC buck_boost_mode_calculate(buck_boost_mode_t *str, uint8_t al
             str->output.boost_duty = (str->input.v_in * BUCK_BOOST_MODE_DUTY_MAX - str->input.v_l) / str->input.v_out;
             if (str->output.boost_duty + str->output.buck_duty > BUCK_BOOST_MODE_DUTY_SUM)
             {
-                str->output.buck_duty = BUCK_BOOST_MODE_DUTY_SUM - str->output.boost_duty;
-                str->output.boost_duty = (str->input.v_in * str->output.buck_duty - str->input.v_l) / str->input.v_out;
+                /* Solve duty sum and inductor voltage together for continuity. */
+                str->output.buck_duty = (str->input.v_l + BUCK_BOOST_MODE_DUTY_SUM * str->input.v_out) /
+                                        (str->input.v_in + str->input.v_out);
+                str->output.boost_duty = BUCK_BOOST_MODE_DUTY_SUM - str->output.buck_duty;
             }
             if ((allow_exit != 0U) &&
                 (str->output.boost_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR))
@@ -80,8 +82,10 @@ static void RAMFUNC buck_boost_mode_calculate(buck_boost_mode_t *str, uint8_t al
             str->output.buck_duty = (str->input.v_l + str->input.v_out * BUCK_BOOST_MODE_DUTY_MAX) / str->input.v_in;
             if (str->output.boost_duty + str->output.buck_duty > BUCK_BOOST_MODE_DUTY_SUM)
             {
+                /* Solve duty sum and inductor voltage together for continuity. */
+                str->output.buck_duty = (str->input.v_l + BUCK_BOOST_MODE_DUTY_SUM * str->input.v_out) /
+                                        (str->input.v_in + str->input.v_out);
                 str->output.boost_duty = BUCK_BOOST_MODE_DUTY_SUM - str->output.buck_duty;
-                str->output.buck_duty = (str->input.v_out * str->output.boost_duty + str->input.v_l) / str->input.v_in;
             }
             if ((allow_exit != 0U) &&
                 (str->output.buck_duty < BUCK_BOOST_MODE_BB_MODE_TO_SSW_THR))
